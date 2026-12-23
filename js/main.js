@@ -36,8 +36,12 @@ const ctx = {
     return nav;
   },
   viewEl,
-  /** Moves to another place. `direction` ("next" or "prev") slides the page that way. */
-  go(patch, direction = null) {
+  /**
+   * Moves to another place. `direction` says how the new screen arrives: "next" or "prev"
+   * slide it that way, "zoom-in" grows it out of the thing that was tapped and "zoom-out"
+   * settles it back. `from` is that thing, an element of the screen being left.
+   */
+  go(patch, direction = null, from = null) {
     // A field still being typed in must be saved now, while the screen still shows the day
     // it belongs to. Save it directly: not every browser sends "change" when a field is removed.
     const typing = document.activeElement;
@@ -46,10 +50,13 @@ const ctx = {
       typing.blur();
     }
     const before = activeView();
+    const origin = from ? centreOf(from) : null;
+    const leftDay = nav.day;
     nav = { ...nav, ...patch };
     // Moving to another screen without a direction fades it in.
     render(direction ?? (activeView() !== before ? "fade" : null));
     if (activeView() !== before && !activeView().placesItself) window.scrollTo(0, 0);
+    if (direction === "zoom-in" || direction === "zoom-out") placeOrigin(origin, leftDay);
   },
   rerender: () => render(),
 };
@@ -69,6 +76,28 @@ function render(direction = null) {
   view.mount?.(viewEl, ctx);
 }
 
+/** Where an element's centre is on the screen. */
+function centreOf(el) {
+  const box = el.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+/**
+ * Points a zoom at a place on the screen: the spot that was tapped, or else what the new
+ * screen holds of the thing just left (the week's row in the year, the day's cell in
+ * the week). Set through the
+ * style object, which the content policy allows; a style attribute in markup it would not.
+ */
+function placeOrigin(origin, leftDay) {
+  const landed = viewEl.querySelector("[data-origin]") ?? (leftDay ? viewEl.querySelector(`.day[data-id="${leftDay}"]`) : null);
+  // Measure the screen at rest: with the zoom already running, every box is scaled.
+  viewEl.style.animation = "none";
+  const point = origin ?? (landed ? centreOf(landed) : null);
+  const box = viewEl.getBoundingClientRect();
+  viewEl.style.transformOrigin = point ? `${Math.round(point.x - box.left)}px ${Math.round(point.y - box.top)}px` : "";
+  viewEl.style.animation = "";
+}
+
 /** The Undo button shows only while there is a change from this visit to take back. */
 function paintUndo() {
   for (const button of viewEl.querySelectorAll(".undo-btn")) button.hidden = !canUndo();
@@ -85,6 +114,8 @@ viewEl.addEventListener("click", (event) => {
 });
 
 viewEl.addEventListener("change", (event) => activeView().onChange?.(event.target, ctx));
+// Typing in a field that filters the screen as it goes, such as the food search.
+viewEl.addEventListener("input", (event) => activeView().onInput?.(event.target, ctx));
 
 // "Done" on the iPhone keyboard sends Enter: leave the field, which saves it.
 viewEl.addEventListener("keydown", (event) => {
@@ -101,7 +132,7 @@ tabbar.addEventListener("click", (event) => {
   if (!tab) return;
   const again = tab.dataset.tab === nav.tab;
   // Tapping Week while a day is open, or while on another week, returns to this week.
-  if (tab.dataset.tab === "week" && again) ctx.go({ day: null, year: null, monday: nav.day ? nav.monday : mondayOf(todayISO()) });
+  if (tab.dataset.tab === "week" && again) ctx.go({ day: null, year: null, monday: nav.day ? nav.monday : mondayOf(todayISO()) }, nav.day ? "zoom-out" : null);
   else ctx.go({ tab: tab.dataset.tab });
   if (again) window.scrollTo({ top: 0, behavior: "smooth" });
 });

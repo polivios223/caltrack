@@ -21,9 +21,10 @@ function dayCell(day, month, today) {
 
 function weekRow(week, month, numbered, selected, today) {
   const total = week.totalDeficit === null ? "" : fmtInt(week.totalDeficit);
-  const said = `Week of ${fmtWeekRange(week.monday)}${numbered ? `, week ${numbered.week} of the program` : ""}${total ? `, total deficit ${total}` : ""}`;
+  const result = week.totalDeficit === null ? "" : (week.totalDeficit < 0 ? `, surplus of ${fmtInt(-week.totalDeficit)} kcal` : `, deficit of ${total} kcal`);
+  const said = `Week of ${fmtWeekRange(week.monday)}${numbered ? `, week ${numbered.week} of the program` : ""}${result}`;
   return `
-    <button class="yweek${week.monday === selected ? " is-selected" : ""}" data-action="open-week" data-id="${week.monday}" aria-label="${said}">
+    <button class="yweek${week.monday === selected ? " is-selected" : ""}" data-action="open-week" data-id="${week.monday}" aria-label="${said}"${week.monday === selected ? " data-origin" : ""}>
       <span class="yweek__no num">${numbered ? numbered.week : ""}</span>
       ${week.days.map((day) => dayCell(day, month, today)).join("")}
       <span class="yweek__total num">${total}</span>
@@ -47,7 +48,7 @@ export function render({ nav }) {
   return `
     <header class="page-head">
       <div class="page-head__text">
-        <h1 class="page-title num">${nav.year}</h1>
+        <h1 class="page-title page-title--year">${nav.year}</h1>
         <p class="page-sub">Tap a week to open it</p>
       </div>
       <div class="page-head__nav">
@@ -60,14 +61,21 @@ export function render({ nav }) {
       <span class="ykey__item"><span class="yday yday--surplus"></span>Surplus</span>
       <span class="ykey__item"><span class="yday yday--logged"></span>Partly logged</span>
     </p>
-    <div class="yhead" aria-hidden="true">
-      <span>Wk</span>${DAY_LETTERS.map((letter) => `<span>${letter}</span>`).join("")}<span class="yhead__total">Deficit</span>
+    <p class="hint hint--flush">The last column is each week's deficit in kcal. A minus is a surplus.</p>
+    <div class="ybar">
+      <button class="year-back" data-action="this-week">This week</button>
+      <div class="yhead" aria-hidden="true">
+        <span>Wk</span>${DAY_LETTERS.map((letter) => `<span>${letter}</span>`).join("")}<span class="yhead__total">Deficit</span>
+      </div>
     </div>
     ${months}`;
 }
 
 export const actions = {
-  "open-week": (el, { go }) => go({ year: null, monday: el.dataset.id }),
+  // The week grows out of the row that was tapped.
+  "open-week": (el, { go }) => go({ year: null, monday: el.dataset.id }, "zoom-in", el),
+  // Back to today's week, through the same door as tapping its row.
+  "this-week": (_el, { go }) => go({ year: null, monday: mondayOf(todayISO()) }, "zoom-in"),
   "prev-year": (_el, { nav, go }) => go({ year: nav.year - 1 }, "prev"),
   "next-year": (_el, { nav, go }) => go({ year: nav.year + 1 }, "next"),
 };

@@ -23,7 +23,17 @@ const ICONS = {
   week: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   trends: '<path d="M4 17l5-6 4 3 7-9"/><path d="M4 20.5h16"/>',
   food: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.4 1.2-1.4 1.2-2.8M13.5 7.5c0-1.4 1.2-1.4 1.2-2.8"/>',
-  settings: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+  settings: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  // food shelves: one simple outline each, same weight and size as the rest
+  fish: '<path d="M6 12c2-3 4.8-4.5 7.5-4.5 3.200 0 5.800 1.700 8 4.500-2.200 2.800-4.800 4.500-8 4.500C10.800 16.500 8 15 6 12z"/><path d="M2.5 8.500L6 12l-3.500 3.500M16.800 11.300v.01"/>',
+  egg: '<path d="M12 3.500c-3 0-6 5-6 9.500a6 6 0 0 0 12 0c0-4.500-3-9.500-6-9.500z"/>',
+  wheat: '<path d="M12 21V4.500M12 9L8.500 6.500M12 9l3.500-2.500M12 13l-3.500-2.500M12 13l3.500-2.500M12 17l-3.500-2.500M12 17l3.500-2.500"/>',
+  nut: '<path d="M12 3.500c4 3 5.500 6.500 5.500 9.500a5.500 5.500 0 0 1-11 0c0-3 1.500-6.500 5.500-9.500z"/><path d="M12 9.500v6.500"/>',
+  sweet: '<path d="M6 12h12l-1.500 8h-9z"/><path d="M7 12a5 5 0 0 1 10 0M12 4v3"/>',
+  bottle: '<path d="M10 3h4v3.500l2 3V20a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.500l2-3z"/>',
+  glass: '<path d="M7 4h10l-1.200 16H8.200zM7.500 9.500h9"/>',
+  box: '<path d="M5 8.500L12 5l7 3.500v7L12 19l-7-3.500zM5 8.500l7 3.500 7-3.500M12 12v7"/>',
+  shelf: '<path d="M5 7h14M5 12h14M5 17h9"/>',
 };
 
 export function icon(name, size = 22) {

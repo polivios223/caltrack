@@ -29,7 +29,7 @@ export function openOptionEditor(option, meal = MEALS[0].key) {
   const itemRow = (item) => `
     <button class="item" data-action="edit-line" data-id="${esc(item.id)}">
       <span class="item__text"><span class="item__name">${esc(item.name)}</span>${item.detail ? `<span class="item__detail">${esc(item.detail)}</span>` : ""}</span>
-      <span class="item__kcal num">${fmtInt(item.kcal)}</span>
+      <span class="item__kcal num">${fmtInt(item.kcal)} kcal</span>
     </button>`;
 
   openSheet({
@@ -42,7 +42,7 @@ export function openOptionEditor(option, meal = MEALS[0].key) {
       <span class="field__label">Meal</span>
       ${segmented("meal", MEAL_CHOICES, draft.meal, "Meal")}
       ${draft.items.length ? `
-        <p class="option-total"><span>Calories</span><span class="num">${fmtInt(total())}</span></p>` : `
+        <p class="option-total"><span>Calories</span><span class="num">${fmtInt(total())} kcal</span></p>` : `
         <label class="field"><span class="field__label">Calories</span>
           <input class="field__input num" name="kcal" inputmode="numeric" autocomplete="off" value="${esc(draft.kcal)}"></label>`}
       <section class="meal">
@@ -51,7 +51,7 @@ export function openOptionEditor(option, meal = MEALS[0].key) {
           <span class="meal__total"></span>
           <button class="add-btn" data-action="add-line">${icon("plus", 18)}<span>Add</span></button>
         </header>
-        ${draft.items.map(itemRow).join("")}
+        ${draft.items.length ? `<div class="group">${draft.items.map(itemRow).join("")}</div>` : ""}
         ${draft.items.length ? "" : '<p class="hint">Optional. Add the foods it is made of and the calories are added up for you.</p>'}
       </section>
       <p class="form-error" role="alert" hidden></p>

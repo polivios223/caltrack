@@ -7,7 +7,7 @@ import { fmtInt, fmtQty, parseKcal, parseQty } from "../format.js";
 import { MEALS } from "../model.js";
 import { getState } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
-import { accordion, toggleAccordion } from "../ui/parts.js";
+import { accordion, searchField, shelfGlyph, toggleAccordion } from "../ui/parts.js";
 import { closeSheet, fieldValue, openSheet, refreshSheet, showFormError } from "../ui/sheet.js";
 
 const UNIT_WORD = { g: "g", ml: "ml", piece: "piece" };
@@ -66,6 +66,7 @@ export function openPicker({ title, mode, meal = null, total = null, onPick }) {
       parts.push(`<h3 class="pick-group">Foods</h3>${groups.map((group) => accordion({
         key: group.category,
         title: group.category,
+        glyph: shelfGlyph(group.category),
         meta: String(group.foods.length),
         open: open.has(group.category),
         body: group.foods.map(foodRow).join(""),
@@ -102,9 +103,9 @@ export function openPicker({ title, mode, meal = null, total = null, onPick }) {
         <button class="btn btn--primary btn--wide" data-action="add-quick" data-primary>Add</button>`;
     }
     return `
-      <input class="field__input search" name="q" type="search" autocomplete="off" placeholder="${forMeal ? "Search foods and options" : "Search foods"}" aria-label="Search" value="${esc(ui.query)}">
-      <button class="pick pick--own" data-action="to-quick">
-        <span class="pick__name">${forMeal ? "Type the calories yourself" : "Type it yourself"}</span>${icon("right", 18)}
+      ${searchField({ name: "q", placeholder: forMeal ? "Search foods and options" : "Search foods", value: ui.query, label: "Search" })}
+      <button class="glass-row glass-row--go" data-action="to-quick">
+        <span class="glass-row__main">${forMeal ? "Type the calories yourself" : "Type it yourself"}</span>
       </button>
       <div id="pick-list">${listHTML()}</div>`;
   }

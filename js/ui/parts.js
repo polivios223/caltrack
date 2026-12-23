@@ -7,21 +7,21 @@ import { esc, icon } from "./dom.js";
 export const UNDO = `<button class="icon-btn undo-btn" data-action="undo" aria-label="Undo the last change" hidden>${icon("undo", 20)}</button>`;
 
 /**
- * A highlighter stroke with a label and a figure on it, as on the paper page.
- * `tone`: deficit (olive), surplus (orange), total (pink), figure (yellow).
+ * A glass strip with a label on the left and a figure on the right, where a result
+ * is written. A null `value` leaves the figure blank: not written is not zero.
  */
-export function mark(tone, label, value, { large = false } = {}) {
+export function strip(label, value, { large = false } = {}) {
   const empty = value === null || value === "";
-  return `<span class="mark mark--${tone}${empty ? " is-empty" : ""}${large ? " mark--large" : ""}">
-    <span class="mark__label">${esc(label)}</span><span class="mark__value num">${empty ? "" : esc(value)}</span>
+  return `<span class="strip${empty ? " is-empty" : ""}${large ? " strip--large" : ""}">
+    <span class="strip__label">${esc(label)}</span><span class="strip__value num">${empty ? "" : esc(value)}</span>
   </span>`;
 }
 
-/** The deficit stroke: olive for a deficit, orange and renamed for a surplus, blank until both numbers exist. */
-export function deficitMark(deficit, options) {
-  if (deficit === null) return mark("deficit", "Deficit", null, options);
-  if (deficit < 0) return mark("surplus", "Surplus", fmtInt(-deficit), options);
-  return mark("deficit", "Deficit", fmtInt(deficit), options);
+/** The day's result: named "Deficit" or "Surplus" by its sign, blank until both numbers exist. */
+export function deficitStrip(deficit, options) {
+  if (deficit === null) return strip("Deficit", null, options);
+  if (deficit < 0) return strip("Surplus", fmtInt(-deficit), options);
+  return strip("Deficit", fmtInt(deficit), options);
 }
 
 /** A row of choices where one is selected. `options`: [{ value, label }]. */
@@ -31,6 +31,27 @@ export function segmented(action, options, selected, label) {
   </div>`;
 }
 
+/** A search field with a lens. `name` is how the view finds it; `label` is read out, never shown. */
+export function searchField({ name, placeholder, value, label }) {
+  return `<label class="search-box">${icon("search", 18)}
+    <input class="field__input" name="${name}" type="search" autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="${esc(placeholder)}" aria-label="${esc(label)}" value="${esc(value)}"></label>`;
+}
+
+// The icon each usual food shelf wears. A shelf the user named gets the plain one.
+const SHELF_GLYPHS = {
+  "Meat & fish": "fish",
+  "Dairy & eggs": "egg",
+  "Grains & potatoes": "wheat",
+  "Fruit & vegetables": "snack",
+  "Nuts & spreads": "nut",
+  Sweets: "sweet",
+  "Sauces & extras": "bottle",
+  Drinks: "glass",
+  Other: "box",
+};
+
+export const shelfGlyph = (category) => (Object.hasOwn(SHELF_GLYPHS, category) ? SHELF_GLYPHS[category] : "shelf");
+
 /**
  * A section that folds away under its heading. `glyph` names an icon shown before the title.
  * The view keeps the set of open keys and passes each section's state in.
@@ -39,10 +60,10 @@ export function accordion({ key, title, meta = "", glyph = null, open = false, b
   return `
     <section class="acc${open ? " is-open" : ""}">
       <button class="acc__head" data-action="toggle" data-id="${esc(key)}" aria-expanded="${open}">
-        ${glyph ? `<span class="acc__glyph">${icon(glyph, 20)}</span>` : ""}
+        ${glyph ? `<span class="acc__glyph">${icon(glyph, 24)}</span>` : ""}
         <span class="acc__title">${esc(title)}</span>
         <span class="acc__meta num">${esc(meta)}</span>
-        <span class="acc__chevron">${icon("chevron", 18)}</span>
+        <span class="acc__chevron">${icon("right", 18)}</span>
       </button>
       <div class="acc__body"><div class="acc__inner">${body}</div></div>
     </section>`;

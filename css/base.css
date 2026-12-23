@@ -37,6 +37,7 @@ figure {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -63,7 +64,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -88,18 +89,32 @@ button:disabled {
   flex-direction: column;
 }
 
-/* Turning to the next or previous week or day slides the page that way. */
+/* ---------- moving between screens ----------
+   Each is one short pass that only says where the new screen came from. */
+
+/* Turning to the next or previous week, day or year slides the page that way. */
 .view--next {
-  animation: view-next 0.26s var(--ease);
+  animation: view-next 0.24s var(--ease);
 }
 
 .view--prev {
-  animation: view-prev 0.26s var(--ease);
+  animation: view-prev 0.24s var(--ease);
 }
 
-/* Arriving on another screen: it settles into place. */
+/* Arriving on another tab: it settles into place. */
 .view--fade {
-  animation: view-fade 0.24s var(--ease);
+  animation: view-fade 0.2s var(--ease);
+}
+
+/* Opening something from inside the page (a day from its cell, a week from its
+   row in the year): it grows out of the spot that was tapped. main.js sets the origin. */
+.view--zoom-in {
+  animation: view-zoom-in 0.26s var(--ease);
+}
+
+/* Stepping back out to the wider page: it settles down around that same spot. */
+.view--zoom-out {
+  animation: view-zoom-out 0.26s var(--ease);
 }
 
 @keyframes view-fade {
@@ -123,11 +138,31 @@ button:disabled {
   }
 }
 
-/* Figures: the rounded face, digits of equal width so columns line up. */
+@keyframes view-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes view-zoom-out {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+
+/* Figures: digits of equal width, so columns line up. */
 .num {
-  font-family: var(--font-round);
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
+}
+
+/* The editorial face, for headings and the few figures that lead a screen. */
+.serif {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.005em;
 }
 
 .muted {
@@ -143,6 +178,8 @@ button:disabled {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

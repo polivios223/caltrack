@@ -9,26 +9,43 @@ import { openOptionEditor } from "../sheets/option-editor.js";
 import { perLabel } from "../sheets/picker.js";
 import { getPref, getState, setPref } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
-import { accordion, segmented, toggleAccordion, UNDO } from "../ui/parts.js";
+import { accordion, searchField, segmented, shelfGlyph, toggleAccordion, UNDO } from "../ui/parts.js";
 
 const TABS = [{ value: "foods", label: "Foods" }, { value: "options", label: "Meal options" }];
 
 // Which sections are unfolded, kept while the app stays open. Meals start unfolded, shelves folded.
 const openShelves = new Set();
 const openMeals = new Set(MEALS.map((meal) => meal.key));
+// What is typed in the search field. It only narrows what is shown; nothing is stored.
+let query = "";
+
+const foodRow = (food) => `
+  <button class="item" data-action="edit-food" data-id="${esc(food.id)}">
+    <span class="item__text"><span class="item__name">${esc(food.name)}</span></span>
+    <span class="item__kcal item__kcal--note num">${esc(perLabel(food))}</span>
+  </button>`;
+
+/**
+ * The shelves to show for a search: only foods whose name matches, on their usual
+ * shelves, every shelf open. Without a search, every food, folded as the user left it.
+ * Matching is the app's own: any case, accents ignored, Greek and English alike.
+ */
+export function shelvesFor(foods, text) {
+  const searching = text.trim() !== "";
+  return { searching, groups: foodGroups(searching ? searchByName(foods, text) : foods) };
+}
 
 function foodsList(state) {
   if (!state.foods.length) return '<p class="empty">No foods yet. Add the ones you eat often, with their calories, and logging a meal becomes two taps.</p>';
-  return foodGroups(state.foods).map((group) => accordion({
+  const { searching, groups } = shelvesFor(state.foods, query);
+  if (!groups.length) return '<p class="empty">No food matches that search.</p>';
+  return groups.map((group) => accordion({
     key: group.category,
     title: group.category,
+    glyph: shelfGlyph(group.category),
     meta: String(group.foods.length),
-    open: openShelves.has(group.category),
-    body: group.foods.map((food) => `
-      <button class="item" data-action="edit-food" data-id="${esc(food.id)}">
-        <span class="item__text"><span class="item__name">${esc(food.name)}</span></span>
-        <span class="item__kcal item__kcal--note num">${esc(perLabel(food))}</span>
-      </button>`).join(""),
+    open: searching || openShelves.has(group.category),
+    body: group.foods.map(foodRow).join(""),
   })).join("");
 }
 
@@ -44,9 +61,9 @@ function optionsList(state) {
       body: `${options.map((option) => `
         <button class="item" data-action="edit-option" data-id="${esc(option.id)}">
           <span class="item__text"><span class="item__name">${esc(option.name)}</span>${option.items.length ? `<span class="item__detail">${esc(option.items.map((item) => item.name).join(", "))}</span>` : ""}</span>
-          <span class="item__kcal num">${fmtInt(option.kcal)}</span>
+          <span class="item__kcal num">${fmtInt(option.kcal)} kcal</span>
         </button>`).join("")}
-        <button class="item item--add" data-action="add-option" data-id="${meal.key}">${icon("plus", 18)}<span>Add a ${meal.label.toLowerCase()} option</span></button>`,
+        <button class="glass-row add-row" data-action="add-option" data-id="${meal.key}">${icon("plus", 18)}<span>Add a ${meal.label.toLowerCase()} option</span></button>`,
     });
   }).join("");
 }
@@ -54,6 +71,8 @@ function optionsList(state) {
 export function render() {
   const state = getState();
   const tab = getPref("foodTab", "foods") === "options" ? "options" : "foods";
+  // With no foods there is no search field, so an old search must not wait to hide the next food.
+  if (!state.foods.length) query = "";
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   return `
     <header class="page-head">
@@ -67,7 +86,8 @@ export function render() {
       </div>
     </header>
     ${segmented("tab", TABS, tab, "Show")}
-    <div class="list">${tab === "foods" ? foodsList(state) : optionsList(state)}</div>`;
+    ${tab === "foods" && state.foods.length ? searchField({ name: "food-q", placeholder: "Search foods", value: query, label: "Search foods" }) : ""}
+    <div class="list" id="food-list">${tab === "foods" ? foodsList(state) : optionsList(state)}</div>`;
 }
 
 export const actions = {
@@ -75,7 +95,11 @@ export const actions = {
     setPref("foodTab", el.dataset.id);
     rerender();
   },
-  toggle: (el) => toggleAccordion(el, getPref("foodTab", "foods") === "options" ? openMeals : openShelves),
+  toggle: (el) => {
+    // While searching every shelf is shown open; folding one then is not remembered.
+    if (getPref("foodTab", "foods") === "options") toggleAccordion(el, openMeals);
+    else toggleAccordion(el, query.trim() ? new Set(el.getAttribute("aria-expanded") === "true" ? [el.dataset.id] : []) : openShelves);
+  },
   "add-food": () => openFoodEditor(null),
   "add-option": (el) => openOptionEditor(null, el.dataset.id),
   "edit-food": (el) => {
@@ -87,3 +111,10 @@ export const actions = {
     if (option) openOptionEditor(option);
   },
 };
+
+/** Typing in the search narrows the list underneath. Only the list is redrawn, so the keyboard stays. */
+export function onInput(target, { viewEl }) {
+  if (target.name !== "food-q") return;
+  query = target.value;
+  viewEl.querySelector("#food-list").innerHTML = foodsList(getState());
+}

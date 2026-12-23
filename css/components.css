@@ -1,3 +1,22 @@
+/* ---------- soft glass ----------
+   One recipe for every quiet surface: a low-contrast fill, a thin outline and a
+   faint lit upper edge. No blur, glow or gradient. */
+
+.strip,
+.total-value,
+.tile,
+.group,
+.chart,
+.field__input,
+.measure,
+.glass-row,
+.seg,
+.option-total,
+.day-sum__result {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-line), inset 0 1px 0 var(--glass-edge);
+}
+
 /* ---------- page header ---------- */
 
 .page-head {
@@ -5,7 +24,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .page-head__text {
@@ -14,46 +33,57 @@
 
 .page-head__nav {
   display: flex;
+  align-items: center;
   gap: 2px;
   flex: none;
 }
 
 .page-title {
-  font-family: var(--font-round);
+  font-family: var(--font-serif);
   font-size: var(--fs-title);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-variant-numeric: lining-nums;
 }
 
 .page-sub {
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--ink-2);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
 }
 
 .link {
   color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: 500;
   text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   min-height: 32px;
+  /* the line of text is 32px tall; the finger still gets 44 */
+  position: relative;
+}
+
+.link::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
 
 .page-link {
   align-self: flex-start;
-  margin: -6px 0 10px;
+  margin: -4px 0 12px;
 }
 
 .back-link {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: -4px;
+  margin-left: -5px;
   text-decoration: none;
-  color: var(--ink-2);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 .icon-btn {
@@ -73,63 +103,38 @@
   color: var(--danger);
 }
 
-/* ---------- highlighter stroke ---------- */
+.undo-btn {
+  color: var(--ink-2);
+}
 
-/* An uneven pill, tilted a hair, like a marker dragged across the line. */
-.mark {
+/* ---------- a result strip ----------
+   Where a day's deficit or surplus is written: a label on the left, the figure
+   on the right. The word says which of the two it is; the colour does not judge. */
+
+.strip {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 30px;
-  padding: 5px 10px 6px;
-  border-radius: 9px 14px 8px 13px / 13px 8px 14px 9px;
-  transform: rotate(-0.5deg);
-  font-size: var(--fs-sm);
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
-.mark--deficit {
-  background: var(--hl-olive);
-}
-
-.mark--surplus {
-  background: var(--hl-orange);
-}
-
-.mark--total {
-  background: var(--hl-pink);
-  transform: rotate(0.4deg);
-}
-
-.mark--figure {
-  background: var(--hl-yellow);
-  justify-content: flex-end;
-}
-
-.mark__label:empty,
-.mark--total .mark__value {
-  display: none;
-}
-
-.mark__value {
-  font-size: var(--fs-md);
+.strip__value {
   font-weight: 700;
 }
 
-.mark--large {
-  min-height: 40px;
-  padding: 7px 12px 8px;
-  font-size: var(--fs-md);
+.strip--large {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--r-md);
 }
 
-.mark--large .mark__value {
-  font-size: var(--fs-xl);
-}
-
-/* Not filled in yet: the stroke is already on the page, as on the blank template. */
-.mark.is-empty {
-  opacity: 0.6;
+.strip--large .strip__value {
+  font-size: var(--fs-lg);
 }
 
 /* ---------- buttons ---------- */
@@ -147,12 +152,12 @@
 }
 
 .btn--primary {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn--ghost {
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .btn--danger {
@@ -181,16 +186,26 @@
   flex: 1 1 140px;
 }
 
+/* The small "Add" control: an outline in the accent. */
 .add-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: var(--tap);
-  padding: 0 12px 0 8px;
+  min-height: 36px;
+  padding: 0 14px 0 9px;
   border-radius: 999px;
-  background: var(--field);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
   font-size: var(--fs-sm);
   font-weight: 600;
+  /* the outline is 36px tall; the finger still gets the full 44 */
+  position: relative;
+}
+
+.add-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 
 .add-btn:active {
@@ -201,21 +216,20 @@
 
 .seg {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   margin-bottom: 16px;
   border-radius: var(--r-md);
-  background: var(--field);
 }
 
 .seg__btn {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 8px;
-  border-radius: var(--r-sm);
-  color: var(--ink-2);
+  border-radius: 9px;
+  color: var(--ink);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -223,8 +237,9 @@
 }
 
 .seg__btn.is-on {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 /* ---------- rows: a thing and its calories ---------- */
@@ -277,6 +292,71 @@
   text-underline-offset: 3px;
 }
 
+/* Rows gathered on one glass surface, each leading somewhere. */
+.group {
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.group > .item {
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.group > .item:first-child {
+  border-top: 0;
+}
+
+/* The group clips at its rounded edge, so a row's focus ring is drawn inside it. */
+.group > .item:focus-visible {
+  outline-offset: -3px;
+}
+
+.group > .item .item__text {
+  flex: 1;
+}
+
+.group > .item::after,
+.glass-row--go::after,
+.table-view summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 2px;
+  border-top: 1.6px solid currentColor;
+  border-right: 1.6px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.group--empty {
+  padding: 12px 14px;
+  color: var(--ink-2);
+}
+
+/* One line on glass: a status, or a control that opens something. */
+.glass-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+}
+
+button.glass-row:active {
+  background: var(--press);
+}
+
+.glass-row__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
 .empty {
   padding: 14px 0;
   color: var(--ink-2);
@@ -313,17 +393,20 @@
   display: block;
   width: 100%;
   min-height: 48px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--field);
+  border-radius: var(--r-md);
   font-size: 1.0625rem; /* 16px or more, or the iPhone zooms the page on focus */
   -webkit-appearance: none;
   appearance: none;
 }
 
+.field__input::placeholder {
+  color: var(--ink-3);
+}
+
 .field__input:focus {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .field__input--area {
@@ -349,6 +432,26 @@
   font-weight: 600;
 }
 
+/* A search field: the glass input with a lens at its start. */
+.search-box {
+  position: relative;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.search-box .icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  margin-top: -9px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.search-box .field__input {
+  padding-left: 42px;
+}
+
 /* ---------- bottom sheet ---------- */
 
 .sheet-backdrop {
@@ -367,8 +470,9 @@
   width: 100%;
   max-width: var(--page-max);
   max-height: 92dvh;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
   background: var(--sheet);
+  box-shadow: inset 0 1px 0 var(--glass-line), inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
 }
 
 /* A sheet with fields starts near the top, so the keyboard never covers them. */
@@ -381,7 +485,19 @@
 }
 
 .sheet.is-entering {
-  animation: sheet-in 0.34s var(--ease);
+  animation: sheet-in 0.3s var(--ease);
+}
+
+/* The copy of a sheet that has just been closed, on its way out. It takes no
+   taps, so whatever opens next is usable at once. */
+.sheet-backdrop.is-leaving {
+  z-index: 29;
+  pointer-events: none;
+  animation: fade-out 0.2s ease-in forwards;
+}
+
+.sheet-backdrop.is-leaving .sheet {
+  animation: sheet-out 0.2s ease-in forwards;
 }
 
 @keyframes fade-in {
@@ -390,40 +506,68 @@
   }
 }
 
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-in {
   from {
-    transform: translateY(60%);
+    transform: translateY(40%);
     opacity: 0.4;
   }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(30%);
+  }
+}
+
+/* A grabber on every sheet, as on the phone's own. */
+.sheet::before {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 2px;
+  background: var(--line-strong);
 }
 
 .sheet__head {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 8px 4px;
+  min-height: 56px;
+  padding: 6px 8px 2px var(--page-pad);
+}
+
+.sheet__head--nested {
+  padding-left: 8px;
 }
 
 .sheet__title {
   flex: 1;
   min-width: 0;
-  font-family: var(--font-round);
-  font-size: var(--fs-lg);
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .sheet__head-end {
   display: flex;
   align-items: center;
-  min-width: var(--tap);
   justify-content: flex-end;
 }
 
 .sheet__total {
-  padding-right: 10px;
+  padding-right: 6px;
   color: var(--ink-2);
   font-size: var(--fs-sm);
   white-space: nowrap;
@@ -434,7 +578,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 8px var(--page-pad) calc(var(--safe-bottom) + 24px);
+  padding: 10px var(--page-pad) calc(var(--safe-bottom) + 24px);
 }
 
 .sheet__text {
@@ -442,10 +586,6 @@
 }
 
 /* ---------- picker ---------- */
-
-.search {
-  margin-bottom: 6px;
-}
 
 .pick {
   display: flex;
@@ -462,12 +602,6 @@
   background: var(--press);
 }
 
-.pick--own {
-  align-items: center;
-  border-top: 0;
-  font-weight: 600;
-}
-
 .pick__name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -480,7 +614,7 @@
 }
 
 .pick-group {
-  margin-top: 18px;
+  margin-top: 20px;
   padding-bottom: 6px;
   color: var(--ink-2);
   font-size: var(--fs-sm);
@@ -489,8 +623,8 @@
 
 .pick-title {
   margin-top: 10px;
-  font-family: var(--font-round);
-  font-size: var(--fs-lg);
+  font-family: var(--font-serif);
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 
@@ -498,9 +632,10 @@
   margin-bottom: 16px;
 }
 
-/* ---------- tab bar ---------- */
-/* A dock that floats just above the bottom edge. The round button in its middle
-   opens the progress sheet; the four tabs sit two on each side of it. */
+/* ---------- tab bar ----------
+   Locked: a dock that floats just above the bottom edge, four labelled tabs and
+   the round button in its middle that opens the progress sheet. Only its colours
+   follow the theme. */
 
 .tabbar {
   position: fixed;
@@ -516,7 +651,7 @@
   padding: 0 6px;
   border-radius: 26px;
   background: color-mix(in srgb, var(--sheet) 86%, transparent);
-  box-shadow: inset 0 0 0 1px var(--line), 0 10px 28px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
+  box-shadow: inset 0 0 0 1px var(--glass-line), 0 10px 28px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
   backdrop-filter: blur(18px) saturate(1.3);
 }
@@ -529,7 +664,7 @@
   gap: 3px;
   flex: 1;
   height: var(--dock-h);
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: var(--fs-xs);
   font-weight: 600;
   transition: color 0.18s ease, transform 0.14s var(--ease);
@@ -541,21 +676,22 @@
 
 .tab span {
   padding: 1px 8px 2px;
-  border-radius: 7px 10px 6px 9px / 9px 6px 10px 7px;
-  transition: background-color 0.22s ease;
+  border-radius: 7px;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
 .tab.is-on {
   color: var(--ink);
 }
 
-/* The open tab is the one with a highlighter stroke through its name. */
+/* The open tab is the one whose name sits on the accent. */
 .tab.is-on span {
-  background: var(--hl-olive);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .tab.is-on .icon {
-  animation: tab-pop 0.32s var(--ease);
+  animation: tab-pop 0.3s var(--ease);
 }
 
 @keyframes tab-pop {
@@ -582,6 +718,22 @@
   transform: scale(0.9);
 }
 
+/* Sync has stopped working: a dot on the Settings tab until it is looked at. */
+.tab.needs-attention {
+  position: relative;
+}
+
+.tab.needs-attention::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: calc(50% + 9px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
 /* ---------- toast ---------- */
 
 .toast-root {
@@ -603,21 +755,22 @@
   max-width: 100%;
   padding: 12px 16px;
   border-radius: var(--r-md);
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--glass-line), 0 10px 24px -12px var(--shadow);
   font-size: var(--fs-sm);
   font-weight: 600;
   pointer-events: auto;
-  animation: toast-in 0.22s var(--ease);
+  animation: toast-in 0.2s var(--ease);
 }
 
 .toast--error {
-  background: var(--danger);
+  box-shadow: inset 0 0 0 1.5px var(--danger), 0 10px 24px -12px var(--shadow);
 }
 
 .toast__action {
   min-height: 28px;
-  color: inherit;
+  color: var(--accent-text);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -633,19 +786,15 @@
 /* ---------- a section that folds away ---------- */
 
 .acc {
-  border-top: 1px solid var(--line);
-}
-
-.acc:last-child {
   border-bottom: 1px solid var(--line);
 }
 
 .acc__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
 }
 
 .acc__head:active {
@@ -653,42 +802,46 @@
 }
 
 .acc__glyph {
-  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--ink);
 }
 
 .acc__title {
   flex: 1;
   min-width: 0;
-  font-family: var(--font-round);
   font-size: 1.0625rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .acc__meta {
-  min-width: 1.75em;
-  padding: 1px 7px;
+  min-width: 2.4em;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: var(--field);
-  color: var(--ink-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
   text-align: center;
 }
 
+/* The chevron points along the row when folded and down when open. */
 .acc__chevron {
-  color: var(--ink-3);
-  transition: transform 0.26s var(--ease);
+  color: var(--ink);
+  transition: transform 0.24s var(--ease);
 }
 
 .acc.is-open .acc__chevron {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 
 /* The body grows from nothing to its own height: a grid row from 0fr to 1fr. */
 .acc__body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s var(--ease);
+  transition: grid-template-rows 0.26s var(--ease);
 }
 
 .acc.is-open .acc__body {
@@ -700,31 +853,35 @@
   overflow: hidden;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 0.2s ease, visibility 0s 0.28s;
+  transition: opacity 0.18s ease, visibility 0s 0.26s;
 }
 
 .acc.is-open .acc__inner {
   visibility: visible;
   opacity: 1;
-  transition: opacity 0.26s ease 0.04s, visibility 0s;
+  transition: opacity 0.24s ease 0.04s, visibility 0s;
 }
 
 .acc__inner > .item,
 .acc__inner > .pick {
-  padding-left: 12px;
+  padding-left: 40px;
+}
+
+.acc__inner > .item:first-child,
+.acc__inner > .pick:first-child {
+  border-top: 0;
 }
 
 .acc__inner > :last-child {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
-.item--add {
-  align-items: center;
+/* "Add a breakfast option": a glass control at the end of its section. */
+.add-row {
   justify-content: flex-start;
-  gap: 6px;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--ink);
 }
 
 .hint--flush {
@@ -757,13 +914,13 @@
   align-items: baseline;
   justify-content: space-between;
   margin: 0 0 16px;
-  padding: 9px 12px 10px;
-  border-radius: 9px 14px 8px 13px / 13px 8px 14px 9px;
-  background: var(--hl-yellow);
+  padding: 9px 14px 10px;
+  border-radius: var(--r-md);
   font-weight: 600;
 }
 
 .option-total .num {
+  font-family: var(--font-serif);
   font-size: var(--fs-xl);
   font-weight: 700;
 }
@@ -784,16 +941,4 @@
 
 .icon-btn:active {
   transform: scale(0.9);
-}
-
-/* A grabber on every sheet, as on the phone's own. */
-.sheet::before {
-  content: "";
-  align-self: center;
-  flex: none;
-  width: 38px;
-  height: 4px;
-  margin-top: 8px;
-  border-radius: 2px;
-  background: var(--line-strong);
 }

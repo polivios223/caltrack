@@ -1,18 +1,18 @@
 // One day: weight, calories burnt, Monday's waist, and the four meals.
 
 import { daySummary, mealTotal } from "../calc.js";
-import { addDays, fmtCm, fmtInt, fmtKg, fmtLongDate, mondayOf, parseKcal, parseScaled, weekdayIndex } from "../format.js";
+import { addDays, fmtCm, fmtDate, fmtInt, fmtKg, mondayOf, parseKcal, parseScaled, weekdayIndex, WEEKDAYS } from "../format.js";
 import { addMealItem, getDay, MEALS, setMeasure } from "../model.js";
 import { openItemEditor } from "../sheets/editors.js";
 import { openPicker } from "../sheets/picker.js";
 import { dispatch, getState, undoAction } from "../store.js";
 import { esc, icon, toast, undoRefused } from "../ui/dom.js";
-import { deficitMark, UNDO } from "../ui/parts.js";
+import { UNDO } from "../ui/parts.js";
 
 // How each typed measurement is read, stored and shown again.
 const MEASURES = {
   weight: { label: "Weight", unit: "kg", mode: "decimal", parse: (text) => parseScaled(text, 100), show: fmtKg },
-  burnt: { label: "Calories burnt", short: "Burnt", unit: "kcal", mode: "numeric", parse: parseKcal, show: fmtInt },
+  burnt: { label: "Calories burnt", unit: "kcal", mode: "numeric", parse: parseKcal, show: fmtInt },
   waist: { label: "Waist", unit: "cm", mode: "decimal", parse: (text) => parseScaled(text, 10), show: fmtCm },
 };
 
@@ -20,36 +20,37 @@ function measureField(field, value) {
   const spec = MEASURES[field];
   return `
     <label class="measure">
-      <span class="measure__label">${spec.short ?? spec.label}</span>
-      <span class="measure__box">
-        <input class="measure__input num" data-field="${field}" inputmode="${spec.mode}" autocomplete="off" enterkeyhint="done" value="${value === null ? "" : spec.show(value)}" placeholder="–">
-        <span class="measure__unit">${spec.unit}</span>
-      </span>
+      <span class="measure__label">${spec.label}</span>
+      <input class="measure__input num" data-field="${field}" inputmode="${spec.mode}" autocomplete="off" enterkeyhint="done" value="${value === null ? "" : spec.show(value)}" placeholder="Add">
+      <span class="measure__unit">${spec.unit}</span>
     </label>`;
 }
 
 function summary(state, date) {
   const day = daySummary(state, date);
-  return `
-    <div class="day-sum__row"><span>Intake</span><span class="num">${day.intake === null ? "–" : fmtInt(day.intake)}</span></div>
-    <div class="day-sum__row"><span>Burnt</span><span class="num">${day.burnt === null ? "–" : fmtInt(day.burnt)}</span></div>
-    ${deficitMark(day.deficit, { large: true })}`;
+  // A figure that is not there yet is a dash, never a zero.
+  const cell = (label, value, result = false) => `
+    <div class="day-sum__cell${result ? " day-sum__result" : ""}">
+      <span class="day-sum__label">${label}</span>
+      <span class="day-sum__value num">${value === null ? "–" : `${fmtInt(value)} <small>kcal</small>`}</span>
+    </div>`;
+  return `${cell("Intake", day.intake)}${cell("Burnt", day.burnt)}${cell(day.deficit !== null && day.deficit < 0 ? "Surplus" : "Deficit", day.deficit === null ? null : Math.abs(day.deficit), true)}`;
 }
 
 function mealSection(meal, items) {
   const rows = items.map((item) => `
     <button class="item" data-action="edit-item" data-meal="${meal.key}" data-id="${esc(item.id)}">
       <span class="item__text"><span class="item__name">${esc(item.name)}</span>${item.detail ? `<span class="item__detail">${esc(item.detail)}</span>` : ""}</span>
-      <span class="item__kcal num">${fmtInt(item.kcal)}</span>
+      <span class="item__kcal num">${fmtInt(item.kcal)} kcal</span>
     </button>`).join("");
   return `
     <section class="meal">
       <header class="meal__head">
-        <h2 class="meal__name"><span class="meal__glyph">${icon(meal.key, 20)}</span>${meal.label}</h2>
-        <span class="meal__total num">${items.length ? fmtInt(mealTotal(items)) : ""}</span>
+        <h2 class="meal__name"><span class="meal__glyph">${icon(meal.key, 24)}</span>${meal.label}</h2>
+        <span class="meal__total num">${items.length ? `${fmtInt(mealTotal(items))} kcal` : ""}</span>
         <button class="add-btn" data-action="add-item" data-meal="${meal.key}" aria-label="Add to ${meal.label.toLowerCase()}">${icon("plus", 18)}<span>Add</span></button>
       </header>
-      ${rows}
+      ${items.length ? `<div class="group">${rows}</div>` : '<p class="group group--empty">No entries</p>'}
     </section>`;
 }
 
@@ -61,7 +62,8 @@ export function render({ nav }) {
     <header class="page-head">
       <div class="page-head__text">
         <button class="link back-link" data-action="back">${icon("left", 16)}<span>Week</span></button>
-        <h1 class="page-title">${fmtLongDate(nav.day)}</h1>
+        <h1 class="page-title">${WEEKDAYS[weekdayIndex(nav.day)]}</h1>
+        <p class="page-sub">${fmtDate(nav.day)}</p>
       </div>
       <div class="page-head__nav">
         ${UNDO}
@@ -86,7 +88,8 @@ function goToDay(date, ctx, direction) {
 }
 
 export const actions = {
-  back: (_el, { go }) => go({ day: null }),
+  // Stepping back out: the week settles around this day's cell.
+  back: (_el, { go }) => go({ day: null }, "zoom-out"),
   "prev-day": (_el, ctx) => goToDay(addDays(ctx.nav.day, -1), ctx, "prev"),
   "next-day": (_el, ctx) => goToDay(addDays(ctx.nav.day, 1), ctx, "next"),
   "add-item": (el, { nav }) => {
@@ -141,6 +144,16 @@ export function onChange(target, { nav, viewEl }) {
   }
   target.value = value === null ? "" : spec.show(value);
   viewEl.querySelector("#day-sum").innerHTML = summary(getState(), nav.day);
+  confirmSaved(target.closest(".measure"));
+}
+
+/** A brief, neutral sign that the measurement was stored: its outline answers once. */
+function confirmSaved(row) {
+  if (!row) return;
+  row.classList.remove("is-saved");
+  void row.offsetWidth; // lets the same field confirm twice in a row
+  row.classList.add("is-saved");
+  row.addEventListener("animationend", () => row.classList.remove("is-saved"), { once: true });
 }
 
 export function onSwipe(direction, ctx) {

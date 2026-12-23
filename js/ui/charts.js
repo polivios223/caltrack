@@ -33,15 +33,19 @@ function frame(scale, count, format, xTicks) {
     <line class="c-grid${tick === 0 ? " c-grid--zero" : ""}" x1="${PLOT.left}" x2="${PLOT.right}" y1="${round(y(tick))}" y2="${round(y(tick))}"/>
     <text class="c-tick" x="${PLOT.left - 6}" y="${round(y(tick) + 3.5)}" text-anchor="end">${esc(format(tick))}</text>`).join("");
   const labels = xTicks.map((tick) => `<text class="c-tick" x="${round(tick.x)}" y="${H - 6}" text-anchor="middle">${esc(tick.text)}</text>`).join("");
-  return { x, y, grid, labels };
+  // The two edges the values are read against.
+  const axes = `<path class="c-axis" fill="none" d="M${PLOT.left} ${PLOT.top} V${PLOT.bottom} H${PLOT.right}"/>`;
+  return { x, y, grid: `${grid}${axes}`, labels };
 }
 
-function figure({ title, summary, xs, notes, body, legend = "" }) {
+function figure({ title, unit = "", summary, xs, notes, body, legend = "" }) {
   return `
     <figure class="chart" data-xs="${esc(JSON.stringify(xs.map(round)))}" data-notes="${esc(JSON.stringify(notes))}">
-      <figcaption class="chart__title">${esc(title)}</figcaption>
+      <div class="chart__head">
+        <figcaption class="chart__title">${esc(title)}${unit ? `<span class="chart__unit">${esc(unit)}</span>` : ""}</figcaption>
+        ${legend}
+      </div>
       <p class="chart__readout" aria-live="polite">${esc(summary)}</p>
-      ${legend}
       <svg class="chart__svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${title}. ${summary}`)}">
         ${body}
         <line class="c-cross" x1="0" x2="0" y1="${PLOT.top}" y2="${PLOT.bottom}"/>
@@ -62,7 +66,7 @@ function thin(count, x, label, max = 7, unit = 1) {
  * `points`: [{ value, dot, note }], where value (the line) and dot may be null.
  * `markers` draws a dot on every line point, for a series with few points.
  */
-export function lineChart({ title, summary, points, format, tickLabel, tickUnit = 1, minStep = 1, markers = false, legend = "" }) {
+export function lineChart({ title, unit, summary, points, format, tickLabel, tickUnit = 1, minStep = 1, markers = false, legend = "" }) {
   const numbers = points.flatMap((point) => [point.value, point.dot]).filter((n) => n !== null);
   const scale = niceScale(Math.min(...numbers), Math.max(...numbers), 4, minStep);
   const plain = (index) => (points.length <= 1 ? (PLOT.left + PLOT.right) / 2 : PLOT.left + (index / (points.length - 1)) * (PLOT.right - PLOT.left));
@@ -80,6 +84,7 @@ export function lineChart({ title, summary, points, format, tickLabel, tickUnit 
   const noted = points.map((point, index) => ({ point, index })).filter((entry) => entry.point.note);
   return figure({
     title,
+    unit,
     summary,
     legend,
     xs: noted.map((entry) => x(entry.index)),
@@ -100,12 +105,12 @@ function barPath(cx, width, zeroY, valueY) {
 }
 
 /** One bar per entry, up for a positive value and down for a negative one. `bars`: [{ value, note }]. */
-export function barChart({ title, summary, bars, format, tickLabel, legend = "" }) {
+export function barChart({ title, unit, summary, bars, format, tickLabel, maxTicks = 12, legend = "" }) {
   const numbers = bars.map((bar) => bar.value).filter((n) => n !== null);
   const scale = niceScale(Math.min(0, ...numbers), Math.max(0, ...numbers));
   const slot = (PLOT.right - PLOT.left) / bars.length;
   const center = (index) => PLOT.left + slot * (index + 0.5);
-  const { y, grid, labels } = frame(scale, bars.length, format, thin(bars.length, center, tickLabel, 12));
+  const { y, grid, labels } = frame(scale, bars.length, format, thin(bars.length, center, tickLabel, maxTicks));
   const width = Math.max(4, Math.min(24, slot - 4));
   const labelled = bars.length <= 8;
 
@@ -119,6 +124,7 @@ export function barChart({ title, summary, bars, format, tickLabel, legend = "" 
   const noted = bars.map((bar, index) => ({ bar, index })).filter((entry) => entry.bar.note);
   return figure({
     title,
+    unit,
     summary,
     legend,
     xs: noted.map((entry) => center(entry.index)),

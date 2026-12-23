@@ -52,10 +52,11 @@ function paint({ animate }) {
   host.innerHTML = `
     <div class="sheet-backdrop${animate ? " is-entering" : ""}">
       <section class="sheet${animate ? " is-entering" : ""}${sheet.tall ? " sheet--tall" : ""}" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-        <header class="sheet__head">
-          <button class="icon-btn" data-action="sheet-close" aria-label="${nested ? "Back" : "Close"}">${icon(nested ? "left" : "close")}</button>
+        <header class="sheet__head${nested ? " sheet__head--nested" : ""}">
+          ${nested ? `<button class="icon-btn" data-action="sheet-close" aria-label="Back">${icon("left")}</button>` : ""}
           <h2 id="sheet-title" class="sheet__title">${esc(typeof sheet.title === "function" ? sheet.title() : sheet.title)}</h2>
           <span class="sheet__head-end">${sheet.headEnd ? sheet.headEnd() : ""}</span>
+          ${nested ? "" : `<button class="icon-btn" data-action="sheet-close" aria-label="Close">${icon("close")}</button>`}
         </header>
         <div class="sheet__body">${sheet.render()}</div>
       </section>
@@ -106,8 +107,42 @@ export function refreshSheet() {
 export function closeSheet() {
   if (!stack.length) return;
   const closed = stack.pop();
+  if (!stack.length) leave();
   closed.onClose?.();
   paint({ animate: false });
+}
+
+const LEAVE_MS = 220;
+let ghost = null;
+
+/**
+ * Lets the last sheet slide away. The sheet itself is closed at once, as before;
+ * what moves is a copy that takes no taps and no focus, so nothing waits for it.
+ */
+function leave() {
+  const shown = root?.querySelector(".sheet-backdrop");
+  if (!shown || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  ghost?.remove();
+  const scrolled = shown.querySelector(".sheet__body")?.scrollTop ?? 0;
+  const copy = shown.cloneNode(true);
+  // A copy would replay anything set to play on opening, such as the progress ring.
+  for (const el of copy.querySelectorAll(".is-opening")) el.classList.remove("is-opening");
+  copy.classList.remove("is-entering");
+  copy.querySelector(".sheet")?.classList.remove("is-entering");
+  copy.classList.add("is-leaving");
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  for (const el of copy.querySelectorAll("[id]")) el.removeAttribute("id");
+  for (const el of copy.querySelectorAll("[role]")) el.removeAttribute("role");
+  document.body.append(copy);
+  // A copy starts scrolled to the top; put it where the sheet was, so it leaves as it looked.
+  const body = copy.querySelector(".sheet__body");
+  if (body) body.scrollTop = scrolled;
+  ghost = copy;
+  setTimeout(() => {
+    copy.remove();
+    if (ghost === copy) ghost = null;
+  }, LEAVE_MS);
 }
 
 export const isSheetOpen = () => stack.length > 0;

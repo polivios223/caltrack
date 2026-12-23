@@ -11,14 +11,15 @@ import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "2.0.0";
 
-function syncStatusLine(info) {
-  if (info.phase === "syncing") return "Syncing…";
-  if (info.phase === "offline") return "No connection. Changes are saved here and sync when you are back online.";
-  if (info.phase === "error") return info.message;
-  if (info.pending) return "Changes waiting to sync.";
-  return info.syncedAt ? `Up to date. Last synced ${formatWhen(info.syncedAt)}.` : "Connected.";
+/** The state of sync in a word or two, and the sentence that explains it when one is needed. */
+function syncStatus(info) {
+  if (info.phase === "syncing") return { word: "Syncing…", line: "" };
+  if (info.phase === "offline") return { word: "Offline", line: "No connection. Changes are saved here and sync when you are back online." };
+  if (info.phase === "error") return { word: "Needs attention", line: info.message, error: true };
+  if (info.pending) return { word: "Waiting", line: "Changes waiting to sync." };
+  return { word: info.syncedAt ? "Up to date" : "Connected", line: "" };
 }
 
 /** Offered after sync has replaced this device's data with a newer version from elsewhere. */
@@ -38,10 +39,15 @@ function syncSection() {
       <div class="btn-row"><button class="btn btn--primary" data-action="sync-connect">Connect sync</button></div>
       ${restoreButton()}`;
   }
+  const status = syncStatus(info);
   return `
-    <p class="sync-repo">${esc(info.repo)}</p>
+    <div class="sync-top">
+      <p class="sync-repo">${esc(info.repo)}</p>
+      <span class="status-pill${status.error ? " status-pill--error" : ""}" aria-live="polite">${esc(status.word)}</span>
+    </div>
     <p class="hint">${info.encrypted ? "Encrypted with your passphrase." : "Private repository, not encrypted."}</p>
-    <p class="hint${info.phase === "error" ? " form-error" : ""}" aria-live="polite">${esc(syncStatusLine(info))}</p>
+    ${status.line ? `<p class="hint${status.error ? " form-error" : ""}" role="${status.error ? "alert" : "status"}">${esc(status.line)}</p>` : ""}
+    <p class="kv"><span>Last synced</span><span class="num">${info.syncedAt ? esc(formatWhen(info.syncedAt)) : "Not yet"}</span></p>
     <div class="btn-row">
       <button class="btn btn--primary" data-action="sync-now" ${info.phase === "syncing" ? "disabled" : ""}>Sync now</button>
       <button class="btn btn--ghost" data-action="sync-disconnect">Disconnect</button>
@@ -69,27 +75,26 @@ export function render() {
     </header>
 
     <section class="block">
-      <header class="meal__head">
-        <h2 class="meal__name">Programs</h2><span class="meal__total"></span>
-        <button class="add-btn" data-action="add-program">${icon("plus", 18)}<span>New program</span></button>
-      </header>
-      ${programs.length ? programs.map((program) => `
+      <h2 class="block__title">Programs</h2>
+      <p class="hint">A program is a start date and a length, such as 8 or 12 weeks. It numbers the weeks on the Week page. You can change it at any time without losing anything you logged.</p>
+      ${programs.length ? `<div class="group">${programs.map((program) => `
         <button class="item" data-action="edit-program" data-id="${esc(program.id)}">
           <span class="item__text"><span class="item__name">${esc(program.name)}</span>
             <span class="item__detail">${fmtDate(program.start)}, ${program.weeks} weeks</span></span>
           <span class="item__kcal item__kcal--note">${programStatus(program, thisMonday)}</span>
-        </button>`).join("") : '<p class="empty">A program is a start date and a length, such as 8 or 12 weeks. It numbers the weeks on the Week page. You can change it at any time without losing anything you logged.</p>'}
+        </button>`).join("")}</div>` : ""}
+      <button class="glass-row glass-row--go" data-action="add-program"><span class="glass-row__main">${icon("plus", 18)}New program</span></button>
     </section>
 
     <section class="block">
-      <h2 class="meal__name">Sync</h2>
+      <h2 class="block__title">Sync</h2>
       ${syncSection()}
     </section>
 
     <section class="block">
-      <h2 class="meal__name">Backup</h2>
+      <h2 class="block__title">Backup</h2>
       <p class="hint">${getSyncInfo().connected ? "Sync keeps a copy in your repository. A backup file is an extra copy you hold yourself." : "Everything is kept on this device only. Connect sync, or save a backup file now and then, so a lost or reset phone does not take your log with it."}</p>
-      <p class="hint">${lastBackup ? `Last backup saved ${fmtDate(lastBackup)}.` : "No backup saved yet."}</p>
+      <p class="glass-row"><span class="glass-row__main">${lastBackup ? `Last backup saved ${fmtDate(lastBackup)}` : "No backup saved yet"}</span></p>
       <div class="btn-row">
         <button class="btn btn--primary" data-action="save-backup">Save backup</button>
         <button class="btn btn--ghost" data-action="import-backup">Import backup</button>
@@ -97,12 +102,12 @@ export function render() {
     </section>
 
     <section class="block">
-      <h2 class="meal__name">Erase</h2>
+      <h2 class="block__title">Erase</h2>
       <p class="hint">Removes every day, food, meal option and program from this device and disconnects sync here. The synced copy in your repository is not touched.</p>
       <button class="btn btn--danger" data-action="erase">Erase all data</button>
     </section>
 
-    <p class="version">Caltrack ${APP_VERSION}</p>`;
+    <p class="version">Version ${APP_VERSION}</p>`;
 }
 
 export async function importBackup() {

@@ -1,35 +1,36 @@
-// The week page: seven day cells laid out like the paper tracker, with the
-// waist and the week's total deficit at the top. Tapping a day opens it.
+// The week page: seven day cells laid out like a ruled journal, with the waist
+// and the week's total deficit at the top. Tapping a day opens it.
 
 import { programWeek, weekSummary } from "../calc.js";
 import { addDays, fmtCm, fmtDayMonth, fmtInt, fmtKg, fmtSigned, fmtWeekRange, mondayOf, todayISO, WEEKDAYS } from "../format.js";
 import { openProgramEditor } from "../sheets/editors.js";
 import { getState } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
-import { deficitMark, mark, UNDO } from "../ui/parts.js";
+import { deficitStrip, UNDO } from "../ui/parts.js";
 import { yearOfWeek } from "./year.js";
+
+/** One line of a cell: its label, and its figure against the right edge. Blank when not written. */
+const row = (label, value, lead = false) => `<span class="day__row${lead ? " day__row--lead" : ""}"><span>${label}</span><span class="num">${value}</span></span>`;
 
 function dayCell(day, index, today) {
   const blank = (value) => (value === null ? "" : fmtInt(value));
   return `
     <button class="day${day.date === today ? " is-today" : ""}" data-action="open-day" data-id="${day.date}">
       <span class="day__head"><span class="day__name">${day.date === today ? "Today" : WEEKDAYS[index]}</span><span class="day__date num">${fmtDayMonth(day.date)}</span></span>
-      <span class="day__kg${day.weight === null ? " is-empty" : ""}"><span class="num">${day.weight === null ? "" : fmtKg(day.weight)}</span> kg</span>
-      <span class="day__row"><span>Intake</span><span class="num">${blank(day.intake)}</span></span>
-      <span class="day__row"><span>Burnt</span><span class="num">${blank(day.burnt)}</span></span>
-      ${deficitMark(day.deficit)}
+      ${row("kg", day.weight === null ? "" : fmtKg(day.weight), true)}
+      ${row("Intake", blank(day.intake))}
+      ${row("Burnt", blank(day.burnt))}
+      ${deficitStrip(day.deficit)}
     </button>`;
 }
 
 function weekCell(week) {
-  const change = week.weightChange === null ? ""
-    : `<span class="day__row"><span>Since last week</span><span class="num">${fmtSigned(fmtKg(week.weightChange), week.weightChange)}</span></span>`;
   return `
     <div class="day day--week">
       <span class="day__head"><span class="day__name">This week</span></span>
-      <span class="day__kg${week.avgWeight === null ? " is-empty" : ""}"><span class="num">${week.avgWeight === null ? "" : fmtKg(week.avgWeight)}</span> kg average</span>
-      ${change}
-      <span class="day__row"><span>Days counted</span><span class="num">${week.daysCounted} of 7</span></span>
+      ${row("kg average", week.avgWeight === null ? "" : fmtKg(week.avgWeight), true)}
+      ${week.weightChange === null ? "" : row("Since last week", fmtSigned(fmtKg(week.weightChange), week.weightChange))}
+      ${row("Days counted", `${week.daysCounted} of 7`)}
     </div>`;
 }
 
@@ -65,8 +66,8 @@ export function render({ nav }) {
         <span class="waist__value">${week.waist === null ? (waistDue ? "Add Monday's measure" : "") : `<span class="num">${fmtCm(week.waist)}</span> cm`}</span>
       </button>
       <div class="week-total">
-        ${mark("total", "Total deficit", "")}
-        ${mark("figure", "", week.totalDeficit === null ? null : fmtInt(week.totalDeficit), { large: true })}
+        <span class="total-label">Total deficit</span>
+        <span class="total-value num">${week.totalDeficit === null ? "" : `${fmtInt(week.totalDeficit)} kcal`}</span>
       </div>
     </div>
 
@@ -77,7 +78,8 @@ export function render({ nav }) {
 }
 
 export const actions = {
-  "open-day": (el, { go }) => go({ day: el.dataset.id }),
+  // The day grows out of the cell that was tapped.
+  "open-day": (el, { go }) => go({ day: el.dataset.id }, "zoom-in", el),
   "prev-week": (_el, { nav, go }) => go({ monday: addDays(nav.monday, -7) }, "prev"),
   "next-week": (_el, { nav, go }) => go({ monday: addDays(nav.monday, 7) }, "next"),
   "this-week": (_el, { nav, go }) => {
@@ -85,7 +87,8 @@ export const actions = {
     go({ monday }, monday > nav.monday ? "next" : "prev");
   },
   "new-program": () => openProgramEditor(null),
-  "open-year": (_el, { nav, go }) => go({ year: yearOfWeek(nav.monday) }),
+  // Zooming out: the year settles around this week's row.
+  "open-year": (_el, { nav, go }) => go({ year: yearOfWeek(nav.monday) }, "zoom-out"),
 };
 
 /** Pinching the week together zooms out to the year, as in a calendar. */

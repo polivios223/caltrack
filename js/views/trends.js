@@ -1,7 +1,7 @@
 // How weight, weekly deficit and waist have moved over a program or a span of weeks.
 
 import { firstLoggedDate, KCAL_PER_KG_FAT, latestProgram, programFirstMonday, programLastMonday, weeklySeries, weightSeries } from "../calc.js";
-import { addDays, fmtCm, fmtDayMonth, fmtInt, fmtKg, fmtSigned, fmtWeekRange, mondayOf, todayISO, weekdayIndex, WEEKDAYS } from "../format.js";
+import { addDays, fmtCm, fmtDate, fmtDayMonth, fmtInt, fmtKg, fmtSigned, fmtWeekRange, mondayOf, todayISO, weekdayIndex, WEEKDAYS } from "../format.js";
 import { getPref, getState, setPref } from "../store.js";
 import { barChart, lineChart, wireCharts } from "../ui/charts.js";
 import { esc } from "../ui/dom.js";
@@ -30,7 +30,7 @@ function chosenRange(state, today) {
   }
   if (first > last) last = first;
   const numbered = range === "program";
-  return { options, range, first, last, weekName: (index, monday) => (numbered ? `Week ${index + 1}` : `Week of ${fmtDayMonth(monday)}`), weekTick: (index, monday) => (numbered ? String(index + 1) : fmtDayMonth(monday)) };
+  return { options, range, first, last, numbered, weekName: (index, monday) => (numbered ? `Week ${index + 1}` : `Week of ${fmtDayMonth(monday)}`), weekTick: (index, monday) => (numbered ? String(index + 1) : fmtDayMonth(monday)) };
 }
 
 const legend = (entries) => `<p class="legend">${entries.map((entry) => `<span class="legend__item"><span class="legend__key legend__key--${entry.key}"></span>${esc(entry.label)}</span>`).join("")}</p>`;
@@ -45,8 +45,9 @@ function weightChart(state, view, today) {
   const change = last.weight - first.weight;
   return lineChart({
     title: "Weight",
+    unit: "kg",
     summary: `${fmtKg(last.weight)} kg on ${fmtDayMonth(last.date)}, ${fmtSigned(fmtKg(change), change)} kg since ${fmtDayMonth(first.date)}`,
-    legend: legend([{ key: "dot", label: "Each day" }, { key: "line", label: "Average of the last 7 days" }]),
+    legend: legend([{ key: "dot", label: "Daily weight" }, { key: "line", label: "7-day average" }]),
     format: (value) => fmtKg(Math.round(value)),
     tickLabel: (index) => fmtDayMonth(days[index].date),
     tickUnit: 7, // label Mondays only
@@ -68,8 +69,10 @@ function deficitChart(weeks, view) {
   const fat = Math.round((Math.abs(total) / KCAL_PER_KG_FAT) * 100);
   return barChart({
     title: "Deficit per week",
+    unit: "kcal",
+    maxTicks: view.numbered ? 12 : 6, // a date takes more room than a week number
     summary: `${total < 0 ? "Surplus" : "Deficit"} of ${fmtInt(Math.abs(total))} kcal over ${days} ${days === 1 ? "day" : "days"}, roughly ${fmtKg(fat)} kg of fat`,
-    legend: weeks.some((week) => week.totalDeficit < 0) ? legend([{ key: "bar", label: "Deficit" }, { key: "under", label: "Surplus" }]) : "",
+    legend: legend([{ key: "bar", label: "Deficit" }, { key: "under", label: "Surplus" }]),
     format: (value) => fmtInt(value),
     tickLabel: (index) => view.weekTick(index, weeks[index].monday),
     bars: weeks.map((week, index) => ({
@@ -85,6 +88,7 @@ function waistChart(weeks, view) {
   const change = measured[measured.length - 1].waist - measured[0].waist;
   return lineChart({
     title: "Waist",
+    unit: "cm",
     summary: `${fmtCm(measured[measured.length - 1].waist)} cm, ${fmtSigned(fmtCm(change), change)} cm since ${fmtDayMonth(measured[0].monday)}`,
     markers: true,
     format: (value) => fmtCm(Math.round(value)),
@@ -103,7 +107,7 @@ function table(weeks, view) {
   const cell = (value, format) => (value === null ? "" : format(value));
   return `
     <details class="table-view">
-      <summary>Show the numbers as a table</summary>
+      <summary class="glass-row"><span class="glass-row__main">View data table</span></summary>
       <table>
         <thead><tr><th scope="col">Week</th><th scope="col">Average kg</th><th scope="col">Waist cm</th><th scope="col">Deficit kcal</th></tr></thead>
         <tbody>${weeks.map((week, index) => `
@@ -122,7 +126,7 @@ export function render() {
     <header class="page-head">
       <div class="page-head__text">
         <h1 class="page-title">Trends</h1>
-        <p class="page-sub">${fmtDayMonth(view.first)} to ${fmtDayMonth(addDays(view.last, 6))}, ${weeks.length} ${weeks.length === 1 ? "week" : "weeks"}</p>
+        <p class="page-sub">${fmtDate(view.first)} – ${fmtDate(addDays(view.last, 6))}, ${weeks.length} ${weeks.length === 1 ? "week" : "weeks"}</p>
       </div>
     </header>
     ${segmented("range", view.options, view.range, "Period")}
