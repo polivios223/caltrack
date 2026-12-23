@@ -87,11 +87,14 @@ button.day:active {
   font-weight: 600;
 }
 
+/* Today is named as such, with a highlighter stroke like the open tab's. */
 .day.is-today .day__name {
+  margin-left: -6px;
+  padding: 1px 8px 2px;
+  border-radius: 7px 10px 6px 9px / 9px 6px 10px 7px;
+  background: var(--hl-yellow);
   color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  font-weight: 600;
 }
 
 .day__kg {

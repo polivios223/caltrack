@@ -11,7 +11,7 @@ import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 
 function syncStatusLine(info) {
   if (info.phase === "syncing") return "Syncing…";

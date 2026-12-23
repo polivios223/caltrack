@@ -13,7 +13,7 @@ function dayCell(day, index, today) {
   const blank = (value) => (value === null ? "" : fmtInt(value));
   return `
     <button class="day${day.date === today ? " is-today" : ""}" data-action="open-day" data-id="${day.date}">
-      <span class="day__head"><span class="day__name">${WEEKDAYS[index]}</span><span class="day__date num">${fmtDayMonth(day.date)}</span></span>
+      <span class="day__head"><span class="day__name">${day.date === today ? "Today" : WEEKDAYS[index]}</span><span class="day__date num">${fmtDayMonth(day.date)}</span></span>
       <span class="day__kg${day.weight === null ? " is-empty" : ""}"><span class="num">${day.weight === null ? "" : fmtKg(day.weight)}</span> kg</span>
       <span class="day__row"><span>Intake</span><span class="num">${blank(day.intake)}</span></span>
       <span class="day__row"><span>Burnt</span><span class="num">${blank(day.burnt)}</span></span>
