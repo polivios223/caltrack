@@ -129,7 +129,7 @@ export function barChart({ title, summary, bars, format, tickLabel, legend = "" 
 
 /** Lets a finger or pointer on a chart pick the nearest point and read its value above the chart. */
 export function wireCharts(root) {
-  for (const chart of root.querySelectorAll(".chart")) {
+  for (const chart of root.querySelectorAll(".chart[data-xs]")) {
     const xs = JSON.parse(chart.dataset.xs);
     const notes = JSON.parse(chart.dataset.notes);
     if (!xs.length) continue;

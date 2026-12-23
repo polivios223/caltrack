@@ -98,6 +98,8 @@ export function dispatch(change, { quiet = false } = {}) {
   }
 }
 
+export const canUndo = () => history.length > 0;
+
 /** Goes back to the data as it was before the last change. Returns false when there is nothing to undo. */
 export function undo() {
   if (!history.length) return false;

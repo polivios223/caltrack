@@ -101,6 +101,21 @@ export function firstLoggedDate(state) {
   return dates[0] ?? null;
 }
 
+/**
+ * The twelve months of a year with the Mondays of their weeks, as a wall calendar
+ * lays them out: a week that runs across two months is listed in both.
+ */
+export function yearMonths(year) {
+  const iso = (y, m) => `${y}-${String(m).padStart(2, "0")}-01`;
+  return Array.from({ length: 12 }, (_, month) => {
+    const first = iso(year, month + 1);
+    const last = addDays(month === 11 ? iso(year + 1, 1) : iso(year, month + 2), -1);
+    const mondays = [];
+    for (let monday = mondayOf(first); monday <= last; monday = addDays(monday, 7)) mondays.push(monday);
+    return { month, first, last, mondays };
+  });
+}
+
 /** One summary per week from `firstMonday` to `lastMonday`, oldest first. */
 export function weeklySeries(state, firstMonday, lastMonday) {
   const weeks = [];

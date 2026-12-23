@@ -13,6 +13,7 @@ const ICONS = {
   right: '<path d="M9 5l7 7-7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>',
   week: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 9.3h16M4 14.6h16"/>',
   trends: '<path d="M4 17l5-6 4 3 7-9"/><path d="M4 20.5h16"/>',

@@ -7,7 +7,7 @@ import { openItemEditor } from "../sheets/editors.js";
 import { openPicker } from "../sheets/picker.js";
 import { dispatch, getState, undoAction } from "../store.js";
 import { esc, icon, toast, undoRefused } from "../ui/dom.js";
-import { deficitMark } from "../ui/parts.js";
+import { deficitMark, UNDO } from "../ui/parts.js";
 
 // How each typed measurement is read, stored and shown again.
 const MEASURES = {
@@ -64,6 +64,7 @@ export function render({ nav }) {
         <h1 class="page-title">${fmtLongDate(nav.day)}</h1>
       </div>
       <div class="page-head__nav">
+        ${UNDO}
         <button class="icon-btn" data-action="prev-day" aria-label="Previous day">${icon("left")}</button>
         <button class="icon-btn" data-action="next-day" aria-label="Next day">${icon("right")}</button>
       </div>

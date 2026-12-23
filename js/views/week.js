@@ -6,7 +6,8 @@ import { addDays, fmtCm, fmtDayMonth, fmtInt, fmtKg, fmtSigned, fmtWeekRange, mo
 import { openProgramEditor } from "../sheets/editors.js";
 import { getState } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
-import { deficitMark, mark } from "../ui/parts.js";
+import { deficitMark, mark, UNDO } from "../ui/parts.js";
+import { yearOfWeek } from "./year.js";
 
 function dayCell(day, index, today) {
   const blank = (value) => (value === null ? "" : fmtInt(value));
@@ -45,10 +46,12 @@ export function render({ nav }) {
   return `
     <header class="page-head">
       <div class="page-head__text">
+        <button class="link back-link" data-action="open-year" aria-label="Show all the weeks of ${yearOfWeek(nav.monday)}">${icon("left", 16)}<span class="num">${yearOfWeek(nav.monday)}</span></button>
         <h1 class="page-title">${title}</h1>
         <p class="page-sub">${sub}</p>
       </div>
       <div class="page-head__nav">
+        ${UNDO}
         <button class="icon-btn" data-action="prev-week" aria-label="Previous week">${icon("left")}</button>
         <button class="icon-btn" data-action="next-week" aria-label="Next week">${icon("right")}</button>
       </div>
@@ -82,7 +85,13 @@ export const actions = {
     go({ monday }, monday > nav.monday ? "next" : "prev");
   },
   "new-program": () => openProgramEditor(null),
+  "open-year": (_el, { nav, go }) => go({ year: yearOfWeek(nav.monday) }),
 };
+
+/** Pinching the week together zooms out to the year, as in a calendar. */
+export function onPinch(direction, ctx) {
+  if (direction === "in") actions["open-year"](null, ctx);
+}
 
 export function onSwipe(direction, ctx) {
   actions[direction === "next" ? "next-week" : "prev-week"](null, ctx);

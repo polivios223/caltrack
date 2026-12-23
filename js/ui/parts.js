@@ -1,7 +1,10 @@
 // Pieces of screen shared by more than one view.
 
 import { fmtInt } from "../format.js";
-import { esc } from "./dom.js";
+import { esc, icon } from "./dom.js";
+
+/** Takes back the last change. Hidden by main.js until there is one to take back. */
+export const UNDO = `<button class="icon-btn undo-btn" data-action="undo" aria-label="Undo the last change" hidden>${icon("undo", 20)}</button>`;
 
 /**
  * A highlighter stroke with a label and a figure on it, as on the paper page.

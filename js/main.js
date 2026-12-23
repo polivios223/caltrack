@@ -1,8 +1,9 @@
 // Entry point: decides which screen is showing, draws it, and routes taps to it.
 
 import { mondayOf, todayISO } from "./format.js";
-import { getState, hasData, load, subscribe } from "./store.js";
+import { canUndo, getState, hasData, load, onSaved, subscribe, undo } from "./store.js";
 import { getSyncInfo, initSync, onSyncChange } from "./sync/engine.js";
+import { toast } from "./ui/dom.js";
 import { isSheetOpen, refreshSheetHead } from "./ui/sheet.js";
 import * as day from "./views/day.js";
 import * as food from "./views/food.js";
@@ -10,18 +11,22 @@ import * as settings from "./views/settings.js";
 import * as trends from "./views/trends.js";
 import * as week from "./views/week.js";
 import * as welcome from "./views/welcome.js";
+import * as year from "./views/year.js";
 
 const TABS = { week, trends, food, settings };
 
 const viewEl = document.getElementById("view");
 const tabbar = document.getElementById("tabbar");
 
-// Where the user is. `day` is set while a single day is open on the Week tab.
-let nav = { tab: "week", monday: mondayOf(todayISO()), day: null };
+// Where the user is. On the Week tab, `day` is set while a single day is open
+// and `year` while the tab is zoomed out to a whole year.
+const home = () => ({ tab: "week", monday: mondayOf(todayISO()), day: null, year: null });
+let nav = home();
 
 function activeView() {
   if (!hasData()) return welcome;
   if (nav.tab === "week" && nav.day) return day;
+  if (nav.tab === "week" && nav.year) return year;
   return TABS[nav.tab];
 }
 
@@ -42,7 +47,7 @@ const ctx = {
     const before = activeView();
     nav = { ...nav, ...patch };
     render(direction);
-    if (activeView() !== before) window.scrollTo(0, 0);
+    if (activeView() !== before && !activeView().placesItself) window.scrollTo(0, 0);
   },
   rerender: () => render(),
 };
@@ -51,7 +56,6 @@ function render(direction = null) {
   const view = activeView();
   viewEl.className = `view${direction ? ` view--${direction}` : ""}`;
   viewEl.innerHTML = view.render(ctx);
-  view.mount?.(viewEl, ctx);
   tabbar.hidden = !hasData();
   for (const tab of tabbar.querySelectorAll("[data-tab]")) {
     const on = tab.dataset.tab === nav.tab;
@@ -59,11 +63,22 @@ function render(direction = null) {
     if (on) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
+  paintUndo();
+  view.mount?.(viewEl, ctx);
+}
+
+/** The Undo button shows only while there is a change from this visit to take back. */
+function paintUndo() {
+  for (const button of viewEl.querySelectorAll(".undo-btn")) button.hidden = !canUndo();
 }
 
 viewEl.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (!target || target.disabled) return;
+  if (target.dataset.action === "undo") {
+    if (undo()) toast("Undone");
+    return;
+  }
   activeView().actions?.[target.dataset.action]?.(target, ctx);
 });
 
@@ -79,18 +94,32 @@ tabbar.addEventListener("click", (event) => {
   if (!tab) return;
   const again = tab.dataset.tab === nav.tab;
   // Tapping Week while a day is open, or while on another week, returns to this week.
-  if (tab.dataset.tab === "week" && again) ctx.go({ day: null, monday: nav.day ? nav.monday : mondayOf(todayISO()) });
+  if (tab.dataset.tab === "week" && again) ctx.go({ day: null, year: null, monday: nav.day ? nav.monday : mondayOf(todayISO()) });
   else ctx.go({ tab: tab.dataset.tab });
   if (again) window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 // A sideways swipe turns the page on screens that have a next and a previous.
+// Two fingers moved together zoom out on screens that have a wider view.
 let swipe = null;
+let pinch = null;
+const spread = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
 viewEl.addEventListener("touchstart", (event) => {
+  pinch = event.touches.length === 2 ? { from: spread(event.touches), to: null } : null;
   const touch = event.touches.length === 1 ? event.touches[0] : null;
   swipe = touch && !event.target.closest("input, .chart") ? { x: touch.clientX, y: touch.clientY } : null;
 }, { passive: true });
+viewEl.addEventListener("touchmove", (event) => {
+  if (pinch && event.touches.length === 2) pinch.to = spread(event.touches);
+}, { passive: true });
 viewEl.addEventListener("touchend", (event) => {
+  if (pinch) {
+    const { from, to } = pinch;
+    pinch = null;
+    swipe = null;
+    if (to !== null && from > 0 && to / from < 0.75) activeView().onPinch?.("in", ctx);
+    return;
+  }
   if (!swipe) return;
   const touch = event.changedTouches[0];
   const dx = touch.clientX - swipe.x;
@@ -102,11 +131,13 @@ viewEl.addEventListener("touchend", (event) => {
 
 load();
 subscribe(() => {
-  if (!getState()) nav = { tab: "week", monday: mondayOf(todayISO()), day: null };
+  if (!getState()) nav = home();
   render();
   // Only the running total: redrawing the whole sheet would wipe what is typed in it.
   if (isSheetOpen()) refreshSheetHead();
 });
+// A measurement typed on the day page is saved without a redraw, so the button is told separately.
+onSaved(paintUndo);
 render();
 
 // Sync status lives on the Settings screen; a dot on its tab says when sync needs attention.

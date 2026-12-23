@@ -1,5 +1,6 @@
 // Programs, sync, backup and erase.
 
+import { UNDO } from "../ui/parts.js";
 import { exportBackup, pickBackupFile } from "../backup.js";
 import { programFirstMonday, programLastMonday } from "../calc.js";
 import { addDays, diffDays, fmtDate, mondayOf, todayISO } from "../format.js";
@@ -10,7 +11,7 @@ import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 function syncStatusLine(info) {
   if (info.phase === "syncing") return "Syncing…";
@@ -64,6 +65,7 @@ export function render() {
   return `
     <header class="page-head">
       <div class="page-head__text"><h1 class="page-title">Settings</h1></div>
+      <div class="page-head__nav">${UNDO}</div>
     </header>
 
     <section class="block">

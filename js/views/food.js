@@ -7,7 +7,7 @@ import { perLabel } from "../sheets/picker.js";
 import { openRecipeEditor } from "../sheets/recipe-editor.js";
 import { getPref, getState, setPref } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
-import { segmented } from "../ui/parts.js";
+import { segmented, UNDO } from "../ui/parts.js";
 
 const TABS = [{ value: "foods", label: "Foods" }, { value: "recipes", label: "Recipes" }];
 
@@ -43,6 +43,7 @@ export function render() {
         <p class="page-sub">${state.foods.length} foods, ${state.recipes.length} recipes</p>
       </div>
       <div class="page-head__nav">
+        ${UNDO}
         <button class="add-btn" data-action="${tab === "foods" ? "add-food" : "add-recipe"}">${icon("plus", 18)}<span>${tab === "foods" ? "Add food" : "Add recipe"}</span></button>
       </div>
     </header>

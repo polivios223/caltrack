@@ -476,3 +476,133 @@ button.day:active {
 .welcome .hint {
   margin-top: 16px;
 }
+
+/* ---------- the year ---------- */
+
+.yhead,
+.yweek {
+  display: grid;
+  grid-template-columns: 2em repeat(7, minmax(0, 1fr)) 4.4em;
+  align-items: center;
+  width: 100%;
+}
+
+.yhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: calc(var(--safe-top) + 6px) 0 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.yhead span:first-child {
+  text-align: left;
+}
+
+.yhead__total,
+.yweek__total {
+  text-align: right;
+}
+
+.ymonth {
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ymonth__name {
+  margin-bottom: 4px;
+  font-family: var(--font-round);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.yweek {
+  min-height: var(--tap);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+.yweek:active {
+  background: var(--press);
+}
+
+/* The week the page was opened from. */
+.yweek.is-selected {
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+.yweek__no {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  text-align: left;
+  padding-left: 5px;
+}
+
+.yweek__total {
+  padding-right: 5px;
+  font-weight: 600;
+}
+
+.yday {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 9px 12px 8px 11px / 11px 8px 12px 9px;
+  color: var(--ink-2);
+}
+
+/* A day's result is a highlighter stroke; a surplus also wears a ring, so the
+   two are told apart without relying on the colour. */
+.yday--deficit {
+  background: var(--hl-olive);
+  color: var(--ink);
+}
+
+.yday--surplus {
+  background: var(--hl-orange);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+
+.yday--logged {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.yday.is-today .num {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.ykey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.ykey__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ykey .yday {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.undo-btn {
+  color: var(--ink-2);
+}
