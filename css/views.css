@@ -1,0 +1,457 @@
+/* ---------- week: the paper page ---------- */
+
+.week-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.waist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: var(--tap);
+  justify-content: flex-end;
+  padding: 4px 0;
+}
+
+.waist__label {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.waist__value {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.waist__value .num {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+/* Monday's measure is still missing: ask for it, in the pen, not in colour. */
+.waist.is-due .waist__value {
+  text-decoration: underline dashed;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.week-total {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Two columns ruled like the printed template: hairlines between cells, none outside. */
+.week-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.day:nth-child(odd) {
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+}
+
+.day:nth-child(even) {
+  padding-left: 12px;
+}
+
+button.day:active {
+  background: var(--press);
+}
+
+.day__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.day__name {
+  font-weight: 600;
+}
+
+.day.is-today .day__name {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.day__kg {
+  margin: 2px 0 2px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.day__kg .num {
+  color: var(--ink);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+.day__kg.is-empty {
+  color: var(--ink-3);
+  line-height: 2.1; /* holds the line where the weight will be written */
+}
+
+.day__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.day__row .num {
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.day .mark {
+  margin-top: 7px;
+}
+
+.day--week .day__name {
+  color: var(--ink);
+}
+
+/* ---------- one day ---------- */
+
+.measures {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.measure {
+  flex: 1;
+  min-width: 0;
+}
+
+.measure__label {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* Written on a ruled line, as on paper. */
+.measure__box {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  border-bottom: 1.5px solid var(--line-strong);
+}
+
+.measure__box:focus-within {
+  border-bottom-color: var(--ink);
+  box-shadow: 0 1.5px 0 var(--ink);
+}
+
+.measure__input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 4px 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.measure__input::placeholder {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.measure__unit {
+  flex: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.day-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.day-sum__row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+}
+
+.day-sum__row .num {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.day-sum .mark {
+  margin-top: 6px;
+}
+
+.meal,
+.block {
+  margin-bottom: 20px;
+}
+
+.meal__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding-bottom: 4px;
+}
+
+.meal__name {
+  font-family: var(--font-round);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.meal__total {
+  flex: 1;
+  text-align: right;
+  font-weight: 600;
+}
+
+.meal > .item:last-child,
+.block > .item:last-child,
+.list > .item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---------- trends ---------- */
+
+.chart {
+  margin-bottom: 26px;
+}
+
+.chart__title {
+  font-family: var(--font-round);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.chart__readout {
+  min-height: 2.8em;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.c-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.c-grid--zero {
+  stroke: var(--line-strong);
+}
+
+.c-tick {
+  fill: var(--ink-2);
+  font-family: var(--font-round);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-label {
+  fill: var(--ink);
+  font-family: var(--font-round);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.c-label--bar {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.c-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.c-dot {
+  fill: var(--ink-3);
+}
+
+/* The ring in the page colour keeps a marker readable where it crosses the line. */
+.c-marker {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.c-bar {
+  fill: var(--bar);
+}
+
+.c-bar--under {
+  fill: var(--bar-under);
+}
+
+.c-cross {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  opacity: 0;
+}
+
+.c-cross.is-on {
+  opacity: 1;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend__key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend__key--bar {
+  background: var(--bar);
+}
+
+.legend__key--under {
+  background: var(--bar-under);
+}
+
+.legend__key--dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.legend__key--line {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.table-view {
+  margin-top: 16px;
+}
+
+.table-view summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.table-view table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table-view th,
+.table-view td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-weight: 400;
+}
+
+.table-view thead th {
+  border-top: 0;
+  color: var(--ink-2);
+}
+
+.table-view th:first-child {
+  text-align: left;
+}
+
+/* ---------- settings and welcome ---------- */
+
+.version {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 70dvh;
+  justify-content: center;
+}
+
+.welcome__title {
+  align-self: flex-start;
+  padding: 2px 14px 6px;
+  margin-left: -6px;
+  border-radius: 12px 18px 10px 16px / 16px 10px 18px 12px;
+  background: var(--hl-olive);
+  transform: rotate(-1deg);
+  font-family: var(--font-round);
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.welcome__text {
+  margin: 18px 0 14px;
+  max-width: 30em;
+  font-size: 1.0625rem;
+}
+
+.welcome .hint {
+  margin-top: 16px;
+}

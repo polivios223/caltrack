@@ -1,0 +1,83 @@
+/* Design tokens. The look is the paper tracker this app replaces: a pale e-ink page,
+   blue-black pen, and highlighter strokes that carry the numbers that matter.
+   Light is the page by day; dark is the same page at night, chosen step by step,
+   not inverted. The phone's own setting picks between them. */
+:root {
+  color-scheme: light dark;
+
+  /* the page and what sits on it */
+  --paper: #eeefd8;
+  --sheet: #f7f7e9;
+  --field: rgba(31, 36, 54, 0.055);
+  --press: rgba(31, 36, 54, 0.1);
+  --line: rgba(31, 36, 54, 0.13);
+  --line-strong: rgba(31, 36, 54, 0.3);
+  --backdrop: rgba(31, 36, 54, 0.38);
+
+  /* pen */
+  --ink: #1f2436;
+  --ink-2: #565b62;
+  --ink-3: #7d8078;
+  --on-ink: #f4f4e4;
+  --danger: #a8321f;
+
+  /* highlighters: a stroke behind a figure, never text colour */
+  --hl-olive: #c3c173;
+  --hl-pink: #e5a9ba;
+  --hl-yellow: #efe072;
+  --hl-orange: #efb08a;
+
+  /* chart marks, dark enough to read against the page. The pair was checked for
+     red-green colour blindness; an orange surplus bar next to the olive failed it. */
+  --bar: #77761f;
+  --bar-under: #b0407a;
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --tap: 44px;
+
+  /* type: the rounded system face for titles and figures, the plain one for reading */
+  --font: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-title: 1.75rem;
+
+  --page-max: 520px;
+  --page-pad: 18px;
+  --tabbar-h: 58px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161a17;
+    --sheet: #1f2420;
+    --field: rgba(236, 236, 218, 0.07);
+    --press: rgba(236, 236, 218, 0.13);
+    --line: rgba(236, 236, 218, 0.13);
+    --line-strong: rgba(236, 236, 218, 0.32);
+    --backdrop: rgba(0, 0, 0, 0.55);
+
+    --ink: #ececda;
+    --ink-2: #a9ac9c;
+    --ink-3: #82857a;
+    --on-ink: #161a17;
+    --danger: #f08a72;
+
+    --hl-olive: #5f5e22;
+    --hl-pink: #7d3c50;
+    --hl-yellow: #6f6316;
+    --hl-orange: #84431f;
+
+    --bar: #a3a13f;
+    --bar-under: #c9609a;
+  }
+}
