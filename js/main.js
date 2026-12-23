@@ -6,6 +6,7 @@ import { openProgress } from "./sheets/progress-sheet.js";
 import { getSyncInfo, initSync, onSyncChange } from "./sync/engine.js";
 import { clearToast, toast } from "./ui/dom.js";
 import { isSheetOpen, refreshSheetHead } from "./ui/sheet.js";
+import { centreOf, play, snapshot } from "./ui/zoom.js";
 import * as day from "./views/day.js";
 import * as food from "./views/food.js";
 import * as settings from "./views/settings.js";
@@ -52,18 +53,23 @@ const ctx = {
     const before = activeView();
     const origin = from ? centreOf(from) : null;
     const leftDay = nav.day;
+    const zooming = direction === "zoom-in" || direction === "zoom-out";
+    const picture = zooming ? snapshot(viewEl) : null;
+    viewEl.style.transform = "";
     nav = { ...nav, ...patch };
+    const changed = activeView() !== before;
+    // Draw and place the new screen at rest first; only then set it moving.
+    render();
+    if (changed && !activeView().placesItself) window.scrollTo(0, 0);
     // Moving to another screen without a direction fades it in.
-    render(direction ?? (activeView() !== before ? "fade" : null));
-    if (activeView() !== before && !activeView().placesItself) window.scrollTo(0, 0);
-    if (direction === "zoom-in" || direction === "zoom-out") placeOrigin(origin, leftDay);
+    arrive(direction ?? (changed ? "fade" : null), origin, leftDay, picture);
   },
   rerender: () => render(),
 };
 
-function render(direction = null) {
+function render() {
   const view = activeView();
-  viewEl.className = `view${direction ? ` view--${direction}` : ""}`;
+  viewEl.className = "view";
   viewEl.innerHTML = view.render(ctx);
   tabbar.hidden = !hasData();
   for (const tab of tabbar.querySelectorAll("[data-tab]")) {
@@ -76,26 +82,25 @@ function render(direction = null) {
   view.mount?.(viewEl, ctx);
 }
 
-/** Where an element's centre is on the screen. */
-function centreOf(el) {
-  const box = el.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-}
-
 /**
- * Points a zoom at a place on the screen: the spot that was tapped, or else what the new
- * screen holds of the thing just left (the week's row in the year, the day's cell in
- * the week). Set through the
- * style object, which the content policy allows; a style attribute in markup it would not.
+ * Sets the freshly drawn screen moving. A zoom is pointed at a place on the glass: the spot
+ * that was tapped, or else what the new screen holds of the thing just left (the week's
+ * row in the year, the day's cell in the week). The copy of the old screen shrinks into
+ * that place or grows out of it.
  */
-function placeOrigin(origin, leftDay) {
-  const landed = viewEl.querySelector("[data-origin]") ?? (leftDay ? viewEl.querySelector(`.day[data-id="${leftDay}"]`) : null);
-  // Measure the screen at rest: with the zoom already running, every box is scaled.
-  viewEl.style.animation = "none";
-  const point = origin ?? (landed ? centreOf(landed) : null);
-  const box = viewEl.getBoundingClientRect();
-  viewEl.style.transformOrigin = point ? `${Math.round(point.x - box.left)}px ${Math.round(point.y - box.top)}px` : "";
-  viewEl.style.animation = "";
+function arrive(direction, origin, leftDay, picture) {
+  if (!direction) return;
+  const box = viewEl.getBoundingClientRect(); // also lets the same motion play twice in a row
+  if (direction === "zoom-in" || direction === "zoom-out") {
+    const landed = viewEl.querySelector("[data-origin]") ?? (leftDay ? viewEl.querySelector(`.day[data-id="${leftDay}"]`) : null);
+    const aim = origin ?? (landed ? centreOf(landed) : null) ?? { x: innerWidth / 2, y: innerHeight / 2 };
+    const point = { x: Math.min(Math.max(aim.x, 0), innerWidth), y: Math.min(Math.max(aim.y, 0), innerHeight) };
+    viewEl.style.transformOrigin = `${Math.round(point.x - box.left)}px ${Math.round(point.y - box.top)}px`;
+    play(picture, direction, point, viewEl);
+  } else {
+    viewEl.style.transformOrigin = "";
+  }
+  viewEl.classList.add(`view--${direction}`);
 }
 
 /** The Undo button shows only while there is a change from this visit to take back. */
@@ -138,24 +143,54 @@ tabbar.addEventListener("click", (event) => {
 });
 
 // A sideways swipe turns the page on screens that have a next and a previous.
-// Two fingers moved together zoom out on screens that have a wider view.
+// Two fingers moved together zoom out on screens that have a wider view: the screen
+// follows the fingers, and goes once they have closed by a quarter.
+const PINCH_AT = 0.75;
 let swipe = null;
 let pinch = null;
 const spread = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+
+/** Lets a squeezed screen spring back when the pinch is given up. */
+function settle() {
+  if (!viewEl.style.transform) return;
+  viewEl.classList.add("is-settling");
+  viewEl.style.transform = "";
+  setTimeout(() => viewEl.classList.remove("is-settling"), 220);
+}
+
 viewEl.addEventListener("touchstart", (event) => {
-  pinch = event.touches.length === 2 ? { from: spread(event.touches), to: null } : null;
+  pinch = event.touches.length === 2 && activeView().onPinch ? { from: spread(event.touches) } : null;
+  if (pinch) {
+    const [a, b] = event.touches;
+    const box = viewEl.getBoundingClientRect();
+    viewEl.style.transformOrigin = `${Math.round((a.clientX + b.clientX) / 2 - box.left)}px ${Math.round((a.clientY + b.clientY) / 2 - box.top)}px`;
+  }
   const touch = event.touches.length === 1 ? event.touches[0] : null;
   swipe = touch && !event.target.closest("input, .chart") ? { x: touch.clientX, y: touch.clientY } : null;
 }, { passive: true });
 viewEl.addEventListener("touchmove", (event) => {
-  if (pinch && event.touches.length === 2) pinch.to = spread(event.touches);
+  if (!pinch || event.touches.length !== 2 || !(pinch.from > 0)) return;
+  const ratio = spread(event.touches) / pinch.from;
+  if (ratio < PINCH_AT) {
+    pinch = null;
+    swipe = null;
+    activeView().onPinch?.("in", ctx);
+    return;
+  }
+  viewEl.style.transform = ratio < 1 ? `scale(${ratio.toFixed(3)})` : "";
+}, { passive: true });
+viewEl.addEventListener("touchcancel", () => {
+  pinch = null;
+  swipe = null;
+  settle();
 }, { passive: true });
 viewEl.addEventListener("touchend", (event) => {
   if (pinch) {
-    const { from, to } = pinch;
-    pinch = null;
+    if (event.touches.length < 2) {
+      pinch = null;
+      settle();
+    }
     swipe = null;
-    if (to !== null && from > 0 && to / from < 0.75) activeView().onPinch?.("in", ctx);
     return;
   }
   if (!swipe) return;

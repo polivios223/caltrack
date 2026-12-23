@@ -106,15 +106,42 @@ button:disabled {
   animation: view-fade 0.2s var(--ease);
 }
 
-/* Opening something from inside the page (a day from its cell, a week from its
-   row in the year): it grows out of the spot that was tapped. main.js sets the origin. */
+/* Zooming. The screen being left is copied (ui/zoom.js) and that copy does the moving:
+   it grows out of the spot that was tapped, or shrinks into the place it came from,
+   while the new screen comes up beneath it. main.js sets the origins. */
 .view--zoom-in {
-  animation: view-zoom-in 0.26s var(--ease);
+  animation: view-zoom-in 0.3s var(--ease);
 }
 
-/* Stepping back out to the wider page: it settles down around that same spot. */
+/* The wider page is never scaled: it is long, and has to stand still to be placed. */
 .view--zoom-out {
-  animation: view-zoom-out 0.26s var(--ease);
+  animation: view-zoom-out 0.3s ease-out;
+}
+
+.view-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.view-ghost > .view {
+  position: absolute;
+}
+
+.view-ghost--zoom-out {
+  animation: ghost-shrink 0.34s var(--ease) forwards;
+}
+
+.view-ghost--zoom-in {
+  animation: ghost-grow 0.26s ease-out forwards;
+}
+
+/* A screen squeezed by a pinch that was given up springs back. */
+.view.is-settling {
+  transition: transform 0.2s var(--ease);
 }
 
 @keyframes view-fade {
@@ -141,14 +168,31 @@ button:disabled {
 @keyframes view-zoom-in {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: scale(0.9);
   }
 }
 
 @keyframes view-zoom-out {
   from {
     opacity: 0;
-    transform: scale(1.05);
+  }
+}
+
+@keyframes ghost-shrink {
+  60% {
+    opacity: 0.5;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes ghost-grow {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
   }
 }
 

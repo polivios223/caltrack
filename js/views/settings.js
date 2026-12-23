@@ -11,7 +11,7 @@ import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "2.0.0";
+export const APP_VERSION = "2.0.1";
 
 /** The state of sync in a word or two, and the sentence that explains it when one is needed. */
 function syncStatus(info) {

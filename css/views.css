@@ -725,14 +725,15 @@ button.day:active {
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
-/* Arriving from that week, the outline answers once so the eye lands on it. */
+/* Arriving from that week, the row lights up as the week shrinks into it, then rests. */
 .view--zoom-out .yweek.is-selected {
-  animation: row-land 0.6s var(--ease);
+  animation: row-land 1s ease-out;
 }
 
 @keyframes row-land {
-  from {
-    background: var(--press);
+  0%,
+  35% {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
   }
 }
 
@@ -1005,4 +1006,9 @@ button.day:active {
   .tile {
     padding: 12px 12px 13px;
   }
+}
+
+/* The week answers a pinch itself (main.js), so the browser must not also zoom the page. */
+.view:has(.week-grid) {
+  touch-action: pan-x pan-y;
 }
