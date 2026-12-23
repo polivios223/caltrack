@@ -1,5 +1,6 @@
 // The single source of truth. State lives in memory and is saved to this
-// device's localStorage after every change. Nothing is sent anywhere.
+// device's localStorage after every change. Sending it anywhere is the sync
+// module's job, and only when the user has connected it.
 
 import { sanitizeState, ValidationError } from "./model.js";
 
@@ -50,8 +51,18 @@ function persist(next) {
   localStorage.setItem(STATE_KEY, JSON.stringify(next));
 }
 
-function notify() {
-  for (const listener of listeners) listener(state);
+const savedListeners = new Set();
+
+/** Tells the screen to redraw, and tells sync that the data changed. */
+function notify({ quiet = false } = {}) {
+  for (const listener of savedListeners) listener(state);
+  if (!quiet) for (const listener of listeners) listener(state);
+}
+
+/** Calls `listener` after every saved change, including quiet ones that do not redraw the screen. */
+export function onSaved(listener) {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
 }
 
 export function subscribe(listener) {
@@ -72,7 +83,7 @@ export function dispatch(change, { quiet = false } = {}) {
     persist(next);
     state = next;
     if (previous !== null && next !== previous) history = [...history, previous].slice(-UNDO_LIMIT);
-    if (!quiet) notify();
+    notify({ quiet });
     return { ok: true };
   } catch (error) {
     if (error instanceof ValidationError) return { ok: false, message: error.message };

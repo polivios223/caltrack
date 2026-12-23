@@ -2,6 +2,7 @@
 
 import { mondayOf, todayISO } from "./format.js";
 import { getState, hasData, load, subscribe } from "./store.js";
+import { getSyncInfo, initSync, onSyncChange } from "./sync/engine.js";
 import { isSheetOpen, refreshSheetHead } from "./ui/sheet.js";
 import * as day from "./views/day.js";
 import * as food from "./views/food.js";
@@ -107,6 +108,18 @@ subscribe(() => {
   if (isSheetOpen()) refreshSheetHead();
 });
 render();
+
+// Sync status lives on the Settings screen; a dot on its tab says when sync needs attention.
+function paintSync() {
+  const info = getSyncInfo();
+  tabbar.querySelector('[data-tab="settings"]').classList.toggle("needs-attention", info.connected && info.phase === "error");
+}
+onSyncChange(() => {
+  paintSync();
+  if (nav.tab === "settings" && hasData() && !isSheetOpen()) render();
+});
+initSync();
+paintSync();
 
 // Left open overnight, the app must not go on showing yesterday as today.
 let shownToday = todayISO();

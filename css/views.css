@@ -421,6 +421,27 @@ button.day:active {
 
 /* ---------- settings and welcome ---------- */
 
+.sync-repo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Sync has stopped working: a dot on the Settings tab until it is looked at. */
+.tab.needs-attention {
+  position: relative;
+}
+
+.tab.needs-attention::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: calc(50% + 9px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
 .version {
   margin-top: 8px;
   color: var(--ink-3);

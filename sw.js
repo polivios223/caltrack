@@ -1,9 +1,9 @@
 // Offline support. The whole app is cached when a release installs, and requests are
 // answered from that cache, so the app opens instantly and without a connection.
-// Install is the only writer: a cache never holds files from two releases. A new
+// Sync requests go straight to the network. Install is the only writer: a cache never holds files from two releases. A new
 // release is picked up when the browser sees a changed sw.js (bump VERSION).
 
-const VERSION = "caltrack-1.0.0";
+const VERSION = "caltrack-1.1.0";
 const SHELL = [
   "./",
   "index.html",
@@ -25,6 +25,11 @@ const SHELL = [
   "js/sheets/picker.js",
   "js/sheets/editors.js",
   "js/sheets/recipe-editor.js",
+  "js/sheets/sync-sheet.js",
+  "js/sync/github.js",
+  "js/sync/crypto.js",
+  "js/sync/payload.js",
+  "js/sync/engine.js",
   "js/views/week.js",
   "js/views/day.js",
   "js/views/trends.js",

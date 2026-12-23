@@ -1,14 +1,52 @@
-// Programs, backup and erase.
+// Programs, sync, backup and erase.
 
 import { exportBackup, pickBackupFile } from "../backup.js";
 import { programFirstMonday, programLastMonday } from "../calc.js";
 import { addDays, diffDays, fmtDate, mondayOf, todayISO } from "../format.js";
 import { openProgramEditor } from "../sheets/editors.js";
+import { formatWhen, openSyncSheet } from "../sheets/sync-sheet.js";
+import { disconnect, getSafetyCopy, getSyncInfo, restoreSafetyCopy, syncNow } from "../sync/engine.js";
 import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
+
+function syncStatusLine(info) {
+  if (info.phase === "syncing") return "Syncing…";
+  if (info.phase === "offline") return "No connection. Changes are saved here and sync when you are back online.";
+  if (info.phase === "error") return info.message;
+  if (info.pending) return "Changes waiting to sync.";
+  return info.syncedAt ? `Up to date. Last synced ${formatWhen(info.syncedAt)}.` : "Connected.";
+}
+
+/** Offered after sync has replaced this device's data with a newer version from elsewhere. */
+function restoreButton() {
+  const copy = getSafetyCopy();
+  if (!copy) return "";
+  return `
+    <p class="hint">Sync replaced what this device had on ${esc(formatWhen(copy.savedAt))} (${copy.days} days, ${copy.foods} foods, ${copy.recipes} recipes). That version was set aside.</p>
+    <button class="btn btn--ghost" data-action="sync-restore">Restore previous version</button>`;
+}
+
+function syncSection() {
+  const info = getSyncInfo();
+  if (!info.connected) {
+    return `
+      <p class="hint">See the same log on your phone and computer. It is kept in one file in a private GitHub repository of yours, and each device updates it by itself.</p>
+      <div class="btn-row"><button class="btn btn--primary" data-action="sync-connect">Connect sync</button></div>
+      ${restoreButton()}`;
+  }
+  return `
+    <p class="sync-repo">${esc(info.repo)}</p>
+    <p class="hint">${info.encrypted ? "Encrypted with your passphrase." : "Private repository, not encrypted."}</p>
+    <p class="hint${info.phase === "error" ? " form-error" : ""}" aria-live="polite">${esc(syncStatusLine(info))}</p>
+    <div class="btn-row">
+      <button class="btn btn--primary" data-action="sync-now" ${info.phase === "syncing" ? "disabled" : ""}>Sync now</button>
+      <button class="btn btn--ghost" data-action="sync-disconnect">Disconnect</button>
+    </div>
+    ${restoreButton()}`;
+}
 
 function programStatus(program, thisMonday) {
   const first = programFirstMonday(program);
@@ -42,8 +80,13 @@ export function render() {
     </section>
 
     <section class="block">
+      <h2 class="meal__name">Sync</h2>
+      ${syncSection()}
+    </section>
+
+    <section class="block">
       <h2 class="meal__name">Backup</h2>
-      <p class="hint">Everything is kept on this phone only. Save a backup file now and then, to Files or OneDrive, so a lost or reset phone does not take your log with it.</p>
+      <p class="hint">${getSyncInfo().connected ? "Sync keeps a copy in your repository. A backup file is an extra copy you hold yourself." : "Everything is kept on this device only. Connect sync, or save a backup file now and then, so a lost or reset phone does not take your log with it."}</p>
       <p class="hint">${lastBackup ? `Last backup saved ${fmtDate(lastBackup)}.` : "No backup saved yet."}</p>
       <div class="btn-row">
         <button class="btn btn--primary" data-action="save-backup">Save backup</button>
@@ -53,7 +96,7 @@ export function render() {
 
     <section class="block">
       <h2 class="meal__name">Erase</h2>
-      <p class="hint">Removes every day, food, recipe and program from this phone.</p>
+      <p class="hint">Removes every day, food, recipe and program from this device and disconnects sync here. The synced copy in your repository is not touched.</p>
       <button class="btn btn--danger" data-action="erase">Erase all data</button>
     </section>
 
@@ -94,6 +137,31 @@ export function replaceAll(next) {
 }
 
 export const actions = {
+  "sync-connect": (_el, { rerender }) => openSyncSheet(rerender),
+  "sync-now": async () => {
+    const outcome = await syncNow();
+    if (outcome === "received") toast("Newer data loaded from sync");
+    else if (outcome === "sent") toast("Changes synced");
+    else if (outcome === "same") toast("Already up to date");
+  },
+  "sync-disconnect": async (_el, { rerender }) => {
+    const sure = await confirmSheet({
+      title: "Disconnect sync on this device?",
+      body: "This device stops syncing and forgets the access key. Your log stays here, and the synced copy stays in your repository.",
+      confirmLabel: "Disconnect",
+    });
+    if (!sure) return;
+    disconnect();
+    rerender();
+  },
+  "sync-restore": async () => {
+    const sure = await confirmSheet({
+      title: "Restore the previous version?",
+      body: "What this device had before sync replaced it comes back, and what is here now is set aside instead, so you can switch back. If sync is connected, the restored version becomes the synced one.",
+      confirmLabel: "Restore",
+    });
+    if (sure && restoreSafetyCopy()) toast("Previous version restored");
+  },
   "add-program": () => openProgramEditor(null),
   "edit-program": (el) => {
     const program = getState().programs.find((entry) => entry.id === el.dataset.id);
@@ -110,10 +178,13 @@ export const actions = {
   erase: async () => {
     const sure = await confirmSheet({
       title: "Erase all data?",
-      body: "Every day, food, recipe and program is removed from this phone. A backup file you saved earlier is not touched.",
+      body: "Every day, food, recipe and program is removed from this device, and sync is disconnected here. The synced copy in your repository and any backup file are not touched.",
       confirmLabel: "Erase all data",
       danger: true,
     });
-    if (sure) replaceAll(null);
+    if (!sure) return;
+    // Disconnect first, or the erased state would be seen as "no data here" and filled again from the repository.
+    disconnect();
+    replaceAll(null);
   },
 };

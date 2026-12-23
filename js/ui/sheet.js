@@ -16,7 +16,7 @@ function ensureRoot() {
     if (!sheet) return;
     if (event.target.classList.contains("sheet-backdrop")) {
       // A stray tap beside the sheet must not throw away what was typed in it.
-      if (!hasUnsavedInput(sheet)) closeSheet();
+      if (!sheet.isBusy?.() && !hasUnsavedInput(sheet)) closeSheet();
       return;
     }
     const target = event.target.closest("[data-action]");
@@ -71,6 +71,7 @@ function hasUnsavedInput(sheet) {
 
 /** Closes the sheet, asking first when it says it holds work that closing would lose. */
 function requestClose(sheet) {
+  if (sheet.isBusy?.()) return;
   if (!sheet.isDirty?.()) {
     closeSheet();
     return;
@@ -88,7 +89,7 @@ export function refreshSheetHead() {
   if (sheet?.headEnd && slot) slot.innerHTML = sheet.headEnd();
 }
 
-/** Opens a sheet. `config`: { title, render(), actions, onInput, onMount, onClose, isDirty, tall, headEnd }. */
+/** Opens a sheet. `config`: { title, render(), actions, onInput, onMount, onClose, isDirty, isBusy, tall, headEnd }. */
 export function openSheet(config) {
   stack.push(config);
   paint({ animate: true });
