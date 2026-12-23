@@ -30,3 +30,30 @@ export function segmented(action, options, selected, label) {
     <button class="seg__btn${option.value === selected ? " is-on" : ""}" data-action="${action}" data-id="${esc(option.value)}" aria-pressed="${option.value === selected}">${esc(option.label)}</button>`).join("")}
   </div>`;
 }
+
+/**
+ * A section that folds away under its heading. `glyph` names an icon shown before the title.
+ * The view keeps the set of open keys and passes each section's state in.
+ */
+export function accordion({ key, title, meta = "", glyph = null, open = false, body }) {
+  return `
+    <section class="acc${open ? " is-open" : ""}">
+      <button class="acc__head" data-action="toggle" data-id="${esc(key)}" aria-expanded="${open}">
+        ${glyph ? `<span class="acc__glyph">${icon(glyph, 20)}</span>` : ""}
+        <span class="acc__title">${esc(title)}</span>
+        <span class="acc__meta num">${esc(meta)}</span>
+        <span class="acc__chevron">${icon("chevron", 18)}</span>
+      </button>
+      <div class="acc__body"><div class="acc__inner">${body}</div></div>
+    </section>`;
+}
+
+/** Folds or unfolds the tapped section in place, so it can animate, and records it in `open`. */
+export function toggleAccordion(button, open) {
+  const key = button.dataset.id;
+  const now = !open.has(key);
+  if (now) open.add(key);
+  else open.delete(key);
+  button.setAttribute("aria-expanded", String(now));
+  button.closest(".acc").classList.toggle("is-open", now);
+}

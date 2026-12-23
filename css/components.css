@@ -381,7 +381,7 @@
 }
 
 .sheet.is-entering {
-  animation: sheet-in 0.28s var(--ease);
+  animation: sheet-in 0.34s var(--ease);
 }
 
 @keyframes fade-in {
@@ -392,8 +392,8 @@
 
 @keyframes sheet-in {
   from {
-    transform: translateY(40%);
-    opacity: 0;
+    transform: translateY(60%);
+    opacity: 0.4;
   }
 }
 
@@ -499,20 +499,26 @@
 }
 
 /* ---------- tab bar ---------- */
+/* A dock that floats just above the bottom edge. The round button in its middle
+   opens the progress sheet; the four tabs sit two on each side of it. */
 
 .tabbar {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(var(--safe-bottom) + var(--dock-gap));
   z-index: 20;
   display: flex;
-  justify-content: center;
-  padding-bottom: var(--safe-bottom);
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  align-items: center;
+  width: calc(100% - 2 * var(--dock-gap));
+  max-width: calc(var(--page-max) - 2 * var(--dock-gap));
+  margin: 0 auto;
+  padding: 0 6px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--sheet) 86%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), 0 10px 28px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
 }
 
 .tab {
@@ -522,16 +528,21 @@
   justify-content: center;
   gap: 3px;
   flex: 1;
-  max-width: 130px;
-  height: var(--tabbar-h);
+  height: var(--dock-h);
   color: var(--ink-3);
   font-size: var(--fs-xs);
   font-weight: 600;
+  transition: color 0.18s ease, transform 0.14s var(--ease);
+}
+
+.tab:active {
+  transform: scale(0.92);
 }
 
 .tab span {
   padding: 1px 8px 2px;
   border-radius: 7px 10px 6px 9px / 9px 6px 10px 7px;
+  transition: background-color 0.22s ease;
 }
 
 .tab.is-on {
@@ -543,13 +554,41 @@
   background: var(--hl-olive);
 }
 
+.tab.is-on .icon {
+  animation: tab-pop 0.32s var(--ease);
+}
+
+@keyframes tab-pop {
+  40% {
+    transform: translateY(-3px) scale(1.08);
+  }
+}
+
+.tab-main {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  margin: -14px 6px 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 0 0 0 5px var(--paper), 0 10px 20px -8px var(--shadow);
+  transition: transform 0.16s var(--ease);
+}
+
+.tab-main:active {
+  transform: scale(0.9);
+}
+
 /* ---------- toast ---------- */
 
 .toast-root {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 14px);
   z-index: 40;
   display: flex;
   justify-content: center;
@@ -589,4 +628,172 @@
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+/* ---------- a section that folds away ---------- */
+
+.acc {
+  border-top: 1px solid var(--line);
+}
+
+.acc:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.acc__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+}
+
+.acc__head:active {
+  background: var(--press);
+}
+
+.acc__glyph {
+  color: var(--ink-2);
+}
+
+.acc__title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-round);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.acc__meta {
+  min-width: 1.75em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.acc__chevron {
+  color: var(--ink-3);
+  transition: transform 0.26s var(--ease);
+}
+
+.acc.is-open .acc__chevron {
+  transform: rotate(180deg);
+}
+
+/* The body grows from nothing to its own height: a grid row from 0fr to 1fr. */
+.acc__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s var(--ease);
+}
+
+.acc.is-open .acc__body {
+  grid-template-rows: 1fr;
+}
+
+.acc__inner {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease, visibility 0s 0.28s;
+}
+
+.acc.is-open .acc__inner {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.26s ease 0.04s, visibility 0s;
+}
+
+.acc__inner > .item,
+.acc__inner > .pick {
+  padding-left: 12px;
+}
+
+.acc__inner > :last-child {
+  margin-bottom: 8px;
+}
+
+.item--add {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.hint--flush {
+  margin-top: 0;
+  padding-bottom: 6px;
+}
+
+/* ---------- a choice from a list ---------- */
+
+.select {
+  position: relative;
+  display: block;
+}
+
+.select .field__input {
+  padding-right: 40px;
+}
+
+.select .icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  margin-top: -9px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.option-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  padding: 9px 12px 10px;
+  border-radius: 9px 14px 8px 13px / 13px 8px 14px 9px;
+  background: var(--hl-yellow);
+  font-weight: 600;
+}
+
+.option-total .num {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+/* ---------- touch: things give a little when pressed ---------- */
+
+.btn,
+.add-btn,
+.icon-btn,
+.seg__btn {
+  transition: transform 0.14s var(--ease), background-color 0.18s ease, color 0.18s ease, opacity 0.14s ease;
+}
+
+.btn:active,
+.add-btn:active {
+  transform: scale(0.97);
+}
+
+.icon-btn:active {
+  transform: scale(0.9);
+}
+
+/* A grabber on every sheet, as on the phone's own. */
+.sheet::before {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: 38px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--line-strong);
 }

@@ -11,7 +11,7 @@ import { getPref, getState, replaceState, setPref } from "../store.js";
 import { esc, icon, toast } from "../ui/dom.js";
 import { confirmSheet } from "../ui/sheet.js";
 
-export const APP_VERSION = "1.2.1";
+export const APP_VERSION = "1.3.0";
 
 function syncStatusLine(info) {
   if (info.phase === "syncing") return "Syncing…";
@@ -26,7 +26,7 @@ function restoreButton() {
   const copy = getSafetyCopy();
   if (!copy) return "";
   return `
-    <p class="hint">Sync replaced what this device had on ${esc(formatWhen(copy.savedAt))} (${copy.days} days, ${copy.foods} foods, ${copy.recipes} recipes). That version was set aside.</p>
+    <p class="hint">Sync replaced what this device had on ${esc(formatWhen(copy.savedAt))} (${copy.days} days, ${copy.foods} foods, ${copy.options} meal options). That version was set aside.</p>
     <button class="btn btn--ghost" data-action="sync-restore">Restore previous version</button>`;
 }
 
@@ -98,7 +98,7 @@ export function render() {
 
     <section class="block">
       <h2 class="meal__name">Erase</h2>
-      <p class="hint">Removes every day, food, recipe and program from this device and disconnects sync here. The synced copy in your repository is not touched.</p>
+      <p class="hint">Removes every day, food, meal option and program from this device and disconnects sync here. The synced copy in your repository is not touched.</p>
       <button class="btn btn--danger" data-action="erase">Erase all data</button>
     </section>
 
@@ -117,7 +117,7 @@ export async function importBackup() {
   if (getState()) {
     const sure = await confirmSheet({
       title: "Replace everything with this backup?",
-      body: `The file holds ${Object.keys(next.days).length} days, ${next.foods.length} foods and ${next.recipes.length} recipes. What is on this phone now is replaced.`,
+      body: `The file holds ${Object.keys(next.days).length} days, ${next.foods.length} foods and ${next.options.length} meal options. What is on this phone now is replaced.`,
       confirmLabel: "Replace with backup",
       danger: true,
     });
@@ -180,7 +180,7 @@ export const actions = {
   erase: async () => {
     const sure = await confirmSheet({
       title: "Erase all data?",
-      body: "Every day, food, recipe and program is removed from this device, and sync is disconnected here. The synced copy in your repository and any backup file are not touched.",
+      body: "Every day, food, meal option and program is removed from this device, and sync is disconnected here. The synced copy in your repository and any backup file are not touched.",
       confirmLabel: "Erase all data",
       danger: true,
     });

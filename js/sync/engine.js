@@ -50,7 +50,7 @@ export function onSyncChange(listener) {
 }
 
 /** What a copy of the data holds, in numbers the user can recognise it by. */
-const summarise = (state) => ({ days: Object.keys(state.days).length, foods: state.foods.length, recipes: state.recipes.length });
+const summarise = (state) => ({ days: Object.keys(state.days).length, foods: state.foods.length, options: state.options.length });
 
 /** Sets aside the data that is about to be replaced, so it can be brought back from Settings. */
 function keepSafetyCopy(state) {
@@ -182,7 +182,7 @@ function schedule(delay = PUSH_DELAY_MS) {
 
 /**
  * First step of connecting. Checks the repository and any data already in it.
- * Resolves { needsChoice, remote: { savedAt, days, foods, recipes } | null }. Throws SyncError / ValidationError.
+ * Resolves { needsChoice, remote: { savedAt, days, foods, options } | null }. Throws SyncError / ValidationError.
  */
 export async function prepareConnection({ repo, token, passphrase }) {
   if (!isValidRepo(repo)) throw new ValidationError("Write the repository as username/name, for example anna/caltrack-data.");

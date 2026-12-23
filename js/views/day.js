@@ -45,7 +45,7 @@ function mealSection(meal, items) {
   return `
     <section class="meal">
       <header class="meal__head">
-        <h2 class="meal__name">${meal.label}</h2>
+        <h2 class="meal__name"><span class="meal__glyph">${icon(meal.key, 20)}</span>${meal.label}</h2>
         <span class="meal__total num">${items.length ? fmtInt(mealTotal(items)) : ""}</span>
         <button class="add-btn" data-action="add-item" data-meal="${meal.key}" aria-label="Add to ${meal.label.toLowerCase()}">${icon("plus", 18)}<span>Add</span></button>
       </header>
@@ -94,6 +94,7 @@ export const actions = {
     openPicker({
       title: `Add to ${meal.label.toLowerCase()}`,
       mode: "meal",
+      meal: meal.key,
       total: () => mealTotal(getDay(getState(), nav.day).meals[meal.key]),
       onPick: (item) => {
         const result = dispatch((state) => addMealItem(state, nav.day, meal.key, item));

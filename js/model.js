@@ -5,7 +5,7 @@
 // Units, all whole numbers: calories in kcal, weight in hundredths of a kilo,
 // waist in millimetres. A missing measurement is null, never zero.
 
-import { isISODate } from "./format.js";
+import { isISODate, searchKey } from "./format.js";
 
 export class ValidationError extends Error {}
 
@@ -18,6 +18,39 @@ export const MEALS = [
 const MEAL_KEYS = MEALS.map((meal) => meal.key);
 
 export const UNITS = ["g", "ml", "piece"];
+
+/** The shelves a food can sit on. The user may add their own; "Other" takes whatever has none. */
+export const OTHER = "Other";
+export const CATEGORIES = ["Meat & fish", "Dairy & eggs", "Grains & potatoes", "Fruit & vegetables", "Nuts & spreads", "Sweets", "Sauces & extras", "Drinks", OTHER];
+
+// Words that place a food from before categories existed. Matched without accents or capitals,
+// first match wins, so "honey mustard" is a sauce and "almond milk" sits with the dairy.
+// Fruit and vegetables come before dairy so that "eggplant" is not an egg.
+const CATEGORY_WORDS = [
+  ["Meat & fish", ["chicken", "tuna", "salmon", "turkey", "beef", "steak", "pork", "shrimp", "fish", "meat", "ham", "κοτοπουλ", "γαλοπουλ", "γαριδ", "κιμα", "ψαρ", "τονο", "σολομ", "μοσχαρ", "χοιριν"]],
+  ["Fruit & vegetables", ["eggplant", "banana", "mushroom", "cucumber", "apple", "tomato", "salad", "berry", "berries", "strawberr", "blueberr", "raspberr", "orange", "pepper", "onion", "spinach", "μπανανα", "μανιταρ", "αγγουρ", "ντοματ", "μηλο", "σαλατ", "φρουτ"]],
+  ["Dairy & eggs", ["cheese", "yogurt", "yoghurt", "kefir", "milk", "egg", "philadelphia", "skyr", "τυρι", "γιαουρτ", "κεφιρ", "γαλα", "αυγ", "φετα"]],
+  ["Sauces & extras", ["mustard", "sauce", "ketchup", "mayo", "dressing", "vinegar", "μουσταρδ", "σαλτσ"]],
+  ["Grains & potatoes", ["rice", "oat", "tortilla", "bread", "pasta", "potato", "wrap", "cereal", "cracker", "ρυζι", "ψωμι", "πατατ", "βρωμη", "μακαρον"]],
+  ["Nuts & spreads", ["pb2", "peanut", "almond", "walnut", "nut", "tahini", "butter", "oil", "φυστικ", "αμυγδαλ", "καρυδ", "ταχιν", "βουτυρ", "λαδι"]],
+  ["Sweets", ["honey", "chocolate", "sugar", "cookie", "candy", "jam", "ice cream", "μελι", "σοκολατ", "ζαχαρ", "μπισκοτ", "γλυκ", "παγωτ"]],
+  ["Drinks", ["juice", "coffee", "cola", "beer", "wine", "drink", "tea", "καφε", "χυμο", "μπυρ", "κρασι", "τσαι"]],
+];
+
+// Short English words that would otherwise be found inside others ("tea" in "steak").
+const WHOLE_WORDS = new Set(["tea", "ham", "egg", "oil", "nut", "jam", "oat", "beer", "wine", "wrap", "rice", "meat"]);
+
+/** English words must start a word (some must be the whole word); Greek stems may sit anywhere. */
+function nameHas(key, word) {
+  if (!/^[a-z0-9 ]+$/.test(word)) return key.includes(word);
+  return new RegExp(WHOLE_WORDS.has(word) ? `\\b${word}s?\\b` : `\\b${word}`).test(key);
+}
+
+/** A likely category for a food, from its name. */
+export function guessCategory(name) {
+  const key = searchKey(name);
+  return CATEGORY_WORDS.find(([, words]) => words.some((word) => nameHas(key, word)))?.[0] ?? OTHER;
+}
 
 const MAX_KCAL = 20_000;
 const MAX_ITEMS_PER_MEAL = 60;
@@ -60,7 +93,7 @@ function cleanKcal(value, { allowUnknown = false } = {}) {
   return value;
 }
 
-/** One line of a meal or a recipe: what it is, how much, and its calories. */
+/** One line of a meal or of a meal option: what it is, how much, and its calories. */
 function cleanItem(raw, options) {
   if (!isObject(raw)) fail("This entry could not be read.");
   return {
@@ -102,8 +135,11 @@ function uniqueIds(list) {
   });
 }
 
+// Version 1 had recipes and no food categories; it is still read, and brought forward.
+const VERSION = 2;
+
 export function emptyState() {
-  return { version: 1, days: {}, foods: [], recipes: [], programs: [] };
+  return { version: VERSION, days: {}, foods: [], options: [], programs: [] };
 }
 
 const emptyMeals = () => ({ breakfast: [], snack: [], lunch: [], dinner: [] });
@@ -160,7 +196,10 @@ function cleanFood(raw) {
   const per = raw.per;
   if (typeof per !== "number" || !Number.isFinite(per) || per <= 0 || per > 100_000) fail("Type the amount the calories are for.");
   if (!UNITS.includes(raw.unit)) fail("Choose grams, millilitres or pieces.");
-  return { id: cleanId(raw.id), name: cleanName(raw.name, "the food"), kcal: cleanKcal(raw.kcal), per, unit: raw.unit };
+  const name = cleanName(raw.name, "the food");
+  // No category at all means the food predates them: file it by its name. An empty one means "Other".
+  const category = raw.category === undefined ? guessCategory(name) : cleanText(raw.category, 30) || OTHER;
+  return { id: cleanId(raw.id), name, kcal: cleanKcal(raw.kcal), per, unit: raw.unit, category };
 }
 
 export function saveFood(state, food) {
@@ -173,26 +212,28 @@ export function removeFood(state, id) {
   return { ...state, foods: state.foods.filter((food) => food.id !== id) };
 }
 
-function cleanRecipe(raw) {
-  if (!isObject(raw)) fail("This recipe could not be read.");
-  const ingredients = Array.isArray(raw.ingredients) ? raw.ingredients : [];
-  if (ingredients.length > MAX_INGREDIENTS) fail("A recipe can hold up to 60 ingredients.");
-  return {
-    id: cleanId(raw.id),
-    name: cleanName(raw.name, "the recipe"),
-    ingredients: uniqueIds(ingredients.map((item) => cleanItem(item, { allowUnknown: true }))),
-    note: cleanText(raw.note, 400),
-  };
+/**
+ * Something eaten often at one meal, saved so it can be logged with one tap.
+ * Its calories are typed, or added up from the lines it is built from.
+ */
+function cleanOption(raw) {
+  if (!isObject(raw)) fail("This meal option could not be read.");
+  if (!MEAL_KEYS.includes(raw.meal)) fail("Choose the meal this option is for.");
+  const lines = Array.isArray(raw.items) ? raw.items : [];
+  if (lines.length > MAX_INGREDIENTS) fail("A meal option can be built from up to 60 things.");
+  const name = cleanName(raw.name, "the option");
+  const items = uniqueIds(lines.map((item) => cleanItem(item)));
+  const kcal = items.length ? items.reduce((total, item) => total + item.kcal, 0) : cleanKcal(raw.kcal);
+  if (kcal > MAX_KCAL) fail("Calories must be between 0 and 20.000.");
+  return { id: cleanId(raw.id), meal: raw.meal, name, kcal, items };
 }
 
-export function saveRecipe(state, recipe) {
-  const clean = cleanRecipe(recipe);
-  assertUniqueName(state.recipes, clean, "a recipe");
-  return { ...state, recipes: upsert(state.recipes, clean) };
+export function saveOption(state, option) {
+  return { ...state, options: upsert(state.options, cleanOption(option)) };
 }
 
-export function removeRecipe(state, id) {
-  return { ...state, recipes: state.recipes.filter((recipe) => recipe.id !== id) };
+export function removeOption(state, id) {
+  return { ...state, options: state.options.filter((option) => option.id !== id) };
 }
 
 function cleanProgram(raw) {
@@ -242,7 +283,7 @@ function cleanList(raw, clean, what) {
  * file), field by field. Anything malformed is rejected with a ValidationError.
  */
 export function sanitizeState(raw) {
-  if (!isObject(raw) || raw.version !== 1) fail("This data is not from this app, or is from a newer version of it.");
+  if (!isObject(raw) || (raw.version !== 1 && raw.version !== VERSION)) fail("This data is not from this app, or is from a newer version of it.");
   const rawDays = isObject(raw.days) ? raw.days : {};
   const dates = Object.keys(rawDays);
   if (dates.length > MAX_DAYS) fail("This file holds too many days.");
@@ -253,10 +294,10 @@ export function sanitizeState(raw) {
     if (!dayIsEmpty(day)) days[date] = day;
   }
   return {
-    version: 1,
+    version: VERSION,
     days,
     foods: cleanList(raw.foods, cleanFood, "foods"),
-    recipes: cleanList(raw.recipes, cleanRecipe, "recipes"),
+    options: cleanList(raw.options, cleanOption, "meal options"),
     programs: cleanList(raw.programs, cleanProgram, "programs"),
   };
 }

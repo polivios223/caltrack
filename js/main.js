@@ -2,8 +2,9 @@
 
 import { mondayOf, todayISO } from "./format.js";
 import { canUndo, getState, hasData, load, onSaved, subscribe, undo } from "./store.js";
+import { openProgress } from "./sheets/progress-sheet.js";
 import { getSyncInfo, initSync, onSyncChange } from "./sync/engine.js";
-import { toast } from "./ui/dom.js";
+import { clearToast, toast } from "./ui/dom.js";
 import { isSheetOpen, refreshSheetHead } from "./ui/sheet.js";
 import * as day from "./views/day.js";
 import * as food from "./views/food.js";
@@ -46,7 +47,8 @@ const ctx = {
     }
     const before = activeView();
     nav = { ...nav, ...patch };
-    render(direction);
+    // Moving to another screen without a direction fades it in.
+    render(direction ?? (activeView() !== before ? "fade" : null));
     if (activeView() !== before && !activeView().placesItself) window.scrollTo(0, 0);
   },
   rerender: () => render(),
@@ -90,6 +92,11 @@ viewEl.addEventListener("keydown", (event) => {
 });
 
 tabbar.addEventListener("click", (event) => {
+  if (event.target.closest("[data-open='progress']")) {
+    clearToast();
+    openProgress();
+    return;
+  }
   const tab = event.target.closest("[data-tab]");
   if (!tab) return;
   const again = tab.dataset.tab === nav.tab;

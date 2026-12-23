@@ -97,6 +97,18 @@ button:disabled {
   animation: view-prev 0.26s var(--ease);
 }
 
+/* Arriving on another screen: it settles into place. */
+.view--fade {
+  animation: view-fade 0.24s var(--ease);
+}
+
+@keyframes view-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @keyframes view-next {
   from {
     opacity: 0;

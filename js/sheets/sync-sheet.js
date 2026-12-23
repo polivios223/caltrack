@@ -73,7 +73,7 @@ export function openSyncSheet(onDone) {
 
   const choiceView = () => `
     <p class="sheet__text">Both this device and the repository already have data. Which one do you want to keep?</p>
-    <p class="hint">Synced data: ${choice.days} days, ${choice.foods} foods and ${choice.recipes} recipes, saved ${esc(formatWhen(choice.savedAt))}.</p>
+    <p class="hint">Synced data: ${choice.days} days, ${choice.foods} foods and ${choice.options} meal options, saved ${esc(formatWhen(choice.savedAt))}.</p>
     ${errorLine()}
     <button class="btn btn--primary btn--wide" data-action="keep-synced" ${busy ? "disabled" : ""}>Use the synced data here</button>
     <button class="btn btn--ghost btn--wide" data-action="keep-device" ${busy ? "disabled" : ""}>Replace it with this device's data</button>

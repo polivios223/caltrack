@@ -1,10 +1,13 @@
-// Choosing what was eaten: a saved food with an amount, a saved recipe, something
-// eaten recently, or calories typed by hand. The same sheet picks recipe ingredients.
+// Choosing what was eaten: one of the meal's saved options, a saved food with an
+// amount, something eaten recently, or calories typed by hand. The same sheet
+// picks the foods a meal option is made of.
 
-import { foodKcal, recentItems, recipeTotal, searchByName } from "../calc.js";
+import { foodGroups, foodKcal, recentItems, searchByName } from "../calc.js";
 import { fmtInt, fmtQty, parseKcal, parseQty } from "../format.js";
+import { MEALS } from "../model.js";
 import { getState } from "../store.js";
 import { esc, icon } from "../ui/dom.js";
+import { accordion, toggleAccordion } from "../ui/parts.js";
 import { closeSheet, fieldValue, openSheet, refreshSheet, showFormError } from "../ui/sheet.js";
 
 const UNIT_WORD = { g: "g", ml: "ml", piece: "piece" };
@@ -21,41 +24,56 @@ function amountText(food, qty) {
 }
 
 /**
- * `mode` "meal" offers recipes and recent items and stays open to add several things.
- * `mode` "ingredient" offers foods only, allows unknown calories, and closes after one.
+ * `mode` "meal" offers the options saved for `meal` and recent items, and stays open to add several things.
+ * `mode` "ingredient" offers foods only and closes after one.
  * `onPick({ name, detail, kcal })` returns { ok, message }.
  */
-export function openPicker({ title, mode, total = null, onPick }) {
+export function openPicker({ title, mode, meal = null, total = null, onPick }) {
   const forMeal = mode === "meal";
-  const ui = { step: "list", query: "", food: null, recipe: null };
+  const mealLabel = MEALS.find((entry) => entry.key === meal)?.label ?? "";
+  const ui = { step: "list", query: "", food: null };
+  const open = new Set();
 
   const row = (action, id, name, note) => `
     <button class="pick" data-action="${action}" data-id="${esc(id)}">
       <span class="pick__name">${esc(name)}</span><span class="pick__note num">${esc(note)}</span>
     </button>`;
+  const foodRow = (food) => row("pick-food", food.id, food.name, perLabel(food));
+  const optionRow = (option) => row("pick-option", option.id, option.name, `${fmtInt(option.kcal)} kcal`);
 
   function listHTML() {
     const state = getState();
-    const foods = searchByName(state.foods, ui.query);
-    const recipes = forMeal ? searchByName(state.recipes, ui.query) : [];
-    const recent = forMeal && !ui.query ? recentItems(state) : [];
-    const groups = [];
-    if (recent.length) {
-      groups.push(`<h3 class="pick-group">Eaten lately</h3>${recent.map((item, index) => row("pick-recent", index, item.detail ? `${item.name}, ${item.detail}` : item.name, `${fmtInt(item.kcal)} kcal`)).join("")}`);
+    if (ui.query) {
+      const options = forMeal ? searchByName(state.options, ui.query) : [];
+      const foods = searchByName(state.foods, ui.query);
+      if (!options.length && !foods.length) return '<p class="empty">Nothing matches that search. Type the calories yourself, or add the food under Food.</p>';
+      return `${options.length ? `<h3 class="pick-group">Meal options</h3>${options.map(optionRow).join("")}` : ""}
+        ${foods.length ? `<h3 class="pick-group">Foods</h3>${foods.map(foodRow).join("")}` : ""}`;
     }
-    if (recipes.length) {
-      groups.push(`<h3 class="pick-group">Recipes</h3>${recipes.map((recipe) => {
-        const sum = recipeTotal(recipe);
-        return row("pick-recipe", recipe.id, recipe.name, sum.incomplete ? "calories missing" : `${fmtInt(sum.kcal)} kcal`);
-      }).join("")}`);
+    const parts = [];
+    if (forMeal) {
+      const options = searchByName(state.options.filter((option) => option.meal === meal), "");
+      parts.push(`<h3 class="pick-group">${esc(mealLabel)} options</h3>${options.length
+        ? options.map(optionRow).join("")
+        : `<p class="hint hint--flush">None saved yet. Add your usual ${esc(mealLabel.toLowerCase())} options under Food, then log one with a single tap here.</p>`}`);
+      const recent = recentItems(state);
+      if (recent.length) {
+        parts.push(`<h3 class="pick-group">Eaten lately</h3>${recent.map((item, index) => row("pick-recent", index, item.detail ? `${item.name}, ${item.detail}` : item.name, `${fmtInt(item.kcal)} kcal`)).join("")}`);
+      }
     }
-    if (foods.length) {
-      groups.push(`<h3 class="pick-group">Foods</h3>${foods.map((food) => row("pick-food", food.id, food.name, perLabel(food))).join("")}`);
+    const groups = foodGroups(state.foods);
+    if (groups.length) {
+      parts.push(`<h3 class="pick-group">Foods</h3>${groups.map((group) => accordion({
+        key: group.category,
+        title: group.category,
+        meta: String(group.foods.length),
+        open: open.has(group.category),
+        body: group.foods.map(foodRow).join(""),
+      })).join("")}`);
+    } else if (!forMeal) {
+      parts.push('<p class="empty">No foods saved yet. Type it yourself, or add the food under Food.</p>');
     }
-    if (!groups.length) {
-      return `<p class="empty">${ui.query ? "Nothing matches that search." : "No foods saved yet."} Type the calories yourself, or add the food under Food.</p>`;
-    }
-    return groups.join("");
+    return parts.join("");
   }
 
   const back = () => `<button class="link back-link" data-action="to-list">${icon("left", 16)}<span>Back to the list</span></button>`;
@@ -72,31 +90,21 @@ export function openPicker({ title, mode, total = null, onPick }) {
         ${errorSlot}
         <button class="btn btn--primary btn--wide" data-action="add-food" data-primary>Add <span id="pick-out" class="num">${fmtInt(food.kcal)}</span> kcal</button>`;
     }
-    if (ui.step === "recipe") {
-      const sum = recipeTotal(ui.recipe);
-      return `${back()}
-        <p class="pick-title">${esc(ui.recipe.name)}</p>
-        <p class="muted">${fmtInt(sum.kcal)} kcal for the whole recipe${sum.incomplete ? ". Some ingredients have no calories yet, so this is too low." : ""}</p>
-        <label class="field"><span class="field__label">How much of it (1 is the whole recipe, 0,5 is half)</span>
-          <input class="field__input num" name="portions" inputmode="decimal" autocomplete="off" value="1"></label>
-        ${errorSlot}
-        <button class="btn btn--primary btn--wide" data-action="add-recipe" data-primary>Add <span id="pick-out" class="num">${fmtInt(sum.kcal)}</span> kcal</button>`;
-    }
     if (ui.step === "quick") {
       return `${back()}
-        <label class="field"><span class="field__label">${forMeal ? "What it was (optional)" : "Ingredient"}</span>
+        <label class="field"><span class="field__label">${forMeal ? "What it was (optional)" : "What it is"}</span>
           <input class="field__input" name="name" autocomplete="off" maxlength="60"></label>
         ${forMeal ? "" : `<label class="field"><span class="field__label">Amount (optional), for example 250 g</span>
           <input class="field__input" name="detail" autocomplete="off" maxlength="40"></label>`}
-        <label class="field"><span class="field__label">${forMeal ? "Calories" : "Calories (leave empty if you don't know yet)"}</span>
+        <label class="field"><span class="field__label">Calories</span>
           <input class="field__input num" name="kcal" inputmode="numeric" autocomplete="off"></label>
         ${errorSlot}
         <button class="btn btn--primary btn--wide" data-action="add-quick" data-primary>Add</button>`;
     }
     return `
-      <input class="field__input search" name="q" type="search" autocomplete="off" placeholder="${forMeal ? "Search foods and recipes" : "Search foods"}" aria-label="Search" value="${esc(ui.query)}">
+      <input class="field__input search" name="q" type="search" autocomplete="off" placeholder="${forMeal ? "Search foods and options" : "Search foods"}" aria-label="Search" value="${esc(ui.query)}">
       <button class="pick pick--own" data-action="to-quick">
-        <span class="pick__name">${forMeal ? "Type the calories yourself" : "Type an ingredient yourself"}</span>${icon("right", 18)}
+        <span class="pick__name">${forMeal ? "Type the calories yourself" : "Type it yourself"}</span>${icon("right", 18)}
       </button>
       <div id="pick-list">${listHTML()}</div>`;
   }
@@ -139,21 +147,21 @@ export function openPicker({ title, mode, total = null, onPick }) {
         return;
       }
       const out = sheetEl.querySelector("#pick-out");
+      if (!out || target.name !== "qty") return;
       const amount = parseQty(target.value);
-      if (!out || (target.name !== "qty" && target.name !== "portions")) return;
-      if (amount === null) out.textContent = "0";
-      else out.textContent = fmtInt(target.name === "qty" ? foodKcal(ui.food, amount) : Math.round(recipeTotal(ui.recipe).kcal * amount));
+      out.textContent = amount === null ? "0" : fmtInt(foodKcal(ui.food, amount));
     },
     actions: {
       "to-list": () => show("list"),
       "to-quick": () => show("quick"),
+      toggle: (el) => toggleAccordion(el, open),
       "pick-food": (el) => {
         const food = getState().foods.find((entry) => entry.id === el.dataset.id);
         if (food) show("food", { food });
       },
-      "pick-recipe": (el) => {
-        const recipe = getState().recipes.find((entry) => entry.id === el.dataset.id);
-        if (recipe) show("recipe", { recipe });
+      "pick-option": (el, sheetEl) => {
+        const option = getState().options.find((entry) => entry.id === el.dataset.id);
+        if (option) finish({ name: option.name, detail: "", kcal: option.kcal }, sheetEl);
       },
       "pick-recent": (el, sheetEl) => {
         const item = recentItems(getState())[Number(el.dataset.id)];
@@ -167,23 +175,17 @@ export function openPicker({ title, mode, total = null, onPick }) {
         }
         finish({ name: ui.food.name, detail: amountText(ui.food, qty), kcal: foodKcal(ui.food, qty) }, sheetEl);
       },
-      "add-recipe": (_el, sheetEl) => {
-        const portions = parseQty(fieldValue(sheetEl, "portions"));
-        if (portions === null) {
-          showFormError(sheetEl, "Type how much of the recipe as a number above zero.");
-          return;
-        }
-        const kcal = Math.round(recipeTotal(ui.recipe).kcal * portions);
-        finish({ name: ui.recipe.name, detail: portions === 1 ? "" : `× ${fmtQty(portions)}`, kcal }, sheetEl);
-      },
       "add-quick": (_el, sheetEl) => {
-        const kcalText = fieldValue(sheetEl, "kcal");
-        const kcal = kcalText === "" ? null : parseKcal(kcalText);
-        if (kcalText !== "" && kcal === null) {
+        const kcal = parseKcal(fieldValue(sheetEl, "kcal"));
+        if (kcal === null) {
           showFormError(sheetEl, "Type the calories as a number.");
           return;
         }
         const name = fieldValue(sheetEl, "name") || (forMeal ? "Calories" : "");
+        if (!name) {
+          showFormError(sheetEl, "Give it a name.");
+          return;
+        }
         finish({ name, detail: fieldValue(sheetEl, "detail"), kcal }, sheetEl);
       },
     },

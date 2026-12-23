@@ -15,7 +15,12 @@ const ICONS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>',
-  week: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 9.3h16M4 14.6h16"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  breakfast: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M4.6 10.6l2 2M19.4 10.6l-2 2"/>',
+  snack: '<path d="M12 8.4c-1.4-1.3-3.9-1.5-5.4.1-1.9 2-1.4 6 .6 8.700 1.200 1.600 2.800 2.100 4.800 1 2 1.100 3.600.6 4.800-1 2-2.700 2.500-6.700.6-8.700-1.500-1.600-4-1.400-5.400-.1z"/><path d="M12 8.400c0-1.900.9-3.200 2.600-3.700"/>',
+  lunch: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.500v2.200M12 18.300v2.200M3.500 12h2.200M18.300 12h2.200M6 6l1.600 1.600M16.400 16.400L18 18M6 18l1.600-1.600M16.400 7.600L18 6"/>',
+  dinner: '<path d="M19.500 14.200A7.800 7.800 0 0 1 9.800 4.500a7.800 7.800 0 1 0 9.700 9.700z"/>',
+  week: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   trends: '<path d="M4 17l5-6 4 3 7-9"/><path d="M4 20.5h16"/>',
   food: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.4 1.2-1.4 1.2-2.8M13.5 7.5c0-1.4 1.2-1.4 1.2-2.8"/>',
   settings: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
@@ -27,6 +32,14 @@ export function icon(name, size = 22) {
 
 /** Said when an Undo is tapped after something else has changed in the meantime. */
 export const undoRefused = () => toast("Something else changed since, so this was not undone.", { tone: "error" });
+
+/** Takes any message off the screen, for when something opens over it. */
+export function clearToast() {
+  clearTimeout(toastTimer);
+  toastAction = null;
+  const root = document.getElementById("toast-root");
+  if (root) root.innerHTML = "";
+}
 
 let toastTimer = null;
 let toastAction = null;

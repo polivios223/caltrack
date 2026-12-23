@@ -5,7 +5,7 @@
 // both: a day with no food logged is "not logged", not a day of eating nothing.
 
 import { addDays, diffDays, mondayOf, searchKey } from "./format.js";
-import { getDay, MEALS } from "./model.js";
+import { CATEGORIES, getDay, MEALS, OTHER } from "./model.js";
 
 /** Rule of thumb used for the fat estimate: about 7.700 kcal in a kilo of body fat. */
 export const KCAL_PER_KG_FAT = 7_700;
@@ -16,14 +16,6 @@ export const mealTotal = (items) => sum(items.map((item) => item.kcal));
 
 /** Calories for `qty` of a food whose calories are given per `food.per` units. */
 export const foodKcal = (food, qty) => Math.round((qty * food.kcal) / food.per);
-
-/** A recipe's calories. `incomplete` is true when an ingredient has no calories yet. */
-export function recipeTotal(recipe) {
-  return {
-    kcal: sum(recipe.ingredients.map((item) => item.kcal ?? 0)),
-    incomplete: recipe.ingredients.length === 0 || recipe.ingredients.some((item) => item.kcal === null),
-  };
-}
 
 export function daySummary(state, date) {
   const day = getDay(state, date);
@@ -168,4 +160,98 @@ export function searchByName(list, query) {
     const name = searchKey(entry.name);
     return words.every((word) => name.includes(word));
   });
+}
+
+/**
+ * Foods sorted onto their shelves: the usual categories first and in their usual
+ * order, then the user's own by name, then "Other". Empty shelves are left out.
+ */
+export function foodGroups(foods) {
+  const groups = new Map();
+  for (const food of searchByName(foods, "")) groups.set(food.category, [...(groups.get(food.category) ?? []), food]);
+  const rank = (category) => {
+    if (category === OTHER) return CATEGORIES.length + 1;
+    const index = CATEGORIES.indexOf(category);
+    return index === -1 ? CATEGORIES.length : index;
+  };
+  return [...groups.keys()]
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "el"))
+    .map((category) => ({ category, foods: groups.get(category) }));
+}
+
+/** Every category a food could be given: the usual ones and any the user made, "Other" last. */
+export function categoryChoices(foods) {
+  const own = [...new Set(foods.map((food) => food.category))].filter((category) => !CATEGORIES.includes(category)).sort((a, b) => a.localeCompare(b, "el"));
+  return [...CATEGORIES.filter((category) => category !== OTHER), ...own, OTHER];
+}
+
+const MAX_PROGRESS_DAYS = 3_700;
+const perKilo = (kcal) => Math.round((kcal / KCAL_PER_KG_FAT) * 100);
+
+/** How many days in a row have food logged, up to today. A today not logged yet does not break the run. */
+function loggingStreak(state, today) {
+  let date = daySummary(state, today).intake === null ? addDays(today, -1) : today;
+  let run = 0;
+  while (daySummary(state, date).intake !== null) {
+    run += 1;
+    date = addDays(date, -1);
+  }
+  return run;
+}
+
+/**
+ * The figures for the progress sheet. `scope` "program" covers the program
+ * running now (or the last one that started), from its start date; with no such
+ * program, or with scope "all", it covers everything from the first logged day.
+ * Weights are hundredths of a kilo, waist millimetres, fat hundredths of a kilo.
+ */
+export function progress(state, today, scope = "program") {
+  // Only programs that have begun: one starting later this week must not hide the one still running.
+  const begun = { ...state, programs: state.programs.filter((program) => program.start <= today) };
+  const started = scope === "program" ? latestProgram(begun, mondayOf(today)) : null;
+  const from = started ? started.start : (firstLoggedDate(state) ?? today);
+  const end = started ? addDays(programLastMonday(started), 6) : null;
+  const to = end && end < today ? end : today;
+  const first = diffDays(to, from) >= MAX_PROGRESS_DAYS ? addDays(to, -(MAX_PROGRESS_DAYS - 1)) : from;
+
+  const days = [];
+  for (let date = first; date <= to; date = addDays(date, 1)) days.push(daySummary(state, date));
+  const counted = days.filter((day) => day.deficit !== null);
+  const totalDeficit = counted.length ? sum(counted.map((day) => day.deficit)) : null;
+  const avgDeficit = counted.length ? Math.round(totalDeficit / counted.length) : null;
+  const weights = days.filter((day) => day.weight !== null);
+  const waists = days.filter((day) => day.waist !== null);
+  const change = (list, field) => (list.length >= 2 ? list[list.length - 1][field] - list[0][field] : null);
+  const weightChange = change(weights, "weight");
+  const weightSpan = weights.length >= 2 ? diffDays(weights[weights.length - 1].date, weights[0].date) : 0;
+  const totalDays = end ? diffDays(end, from) + 1 : null;
+  const daysLeft = end ? Math.max(0, diffDays(end, today)) : null;
+
+  return {
+    program: started,
+    from,
+    to,
+    end,
+    dayNumber: diffDays(to, from) + 1,
+    totalDays,
+    daysLeft,
+    week: started ? Math.min(started.weeks, Math.floor(diffDays(to, programFirstMonday(started)) / 7) + 1) : null,
+    daysCounted: counted.length,
+    daysInDeficit: counted.filter((day) => day.deficit > 0).length,
+    daysLogged: days.filter((day) => day.logged).length,
+    totalDeficit,
+    avgDeficit,
+    avgIntake: average(days.filter((day) => day.intake !== null).map((day) => day.intake)),
+    avgBurnt: average(days.filter((day) => day.burnt !== null).map((day) => day.burnt)),
+    fat: totalDeficit === null ? null : perKilo(totalDeficit),
+    weightFirst: weights[0] ?? null,
+    weightLast: weights[weights.length - 1] ?? null,
+    weightChange,
+    weightPerWeek: weightSpan >= 7 ? Math.round(weightChange / (weightSpan / 7)) : null,
+    waistFirst: waists[0] ?? null,
+    waistLast: waists[waists.length - 1] ?? null,
+    waistChange: change(waists, "waist"),
+    projectedFat: avgDeficit !== null && daysLeft ? perKilo(totalDeficit + avgDeficit * daysLeft) : null,
+    streak: loggingStreak(state, today),
+  };
 }

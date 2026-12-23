@@ -6,6 +6,8 @@ import { sanitizeState, ValidationError } from "./model.js";
 
 const STATE_KEY = "caltrack:state:v1";
 const PREFS_KEY = "caltrack:prefs:v1";
+// The data exactly as the first version left it (it held recipes), set aside once before it is brought forward.
+const ARCHIVE_KEY = "caltrack:state:before-v2";
 
 let state = null;
 let prefs = {};
@@ -25,6 +27,13 @@ export function load() {
   try {
     const raw = readJSON(STATE_KEY);
     state = raw === null ? null : sanitizeState(raw);
+    if (raw?.version === 1 && localStorage.getItem(ARCHIVE_KEY) === null) {
+      try {
+        localStorage.setItem(ARCHIVE_KEY, localStorage.getItem(STATE_KEY));
+      } catch (error) {
+        console.warn("Could not set the earlier data aside", error);
+      }
+    }
   } catch (error) {
     // Never overwrite data we could not read: keep it in storage and tell the user.
     console.error("Could not read saved data", error);

@@ -230,6 +230,9 @@ button.day:active {
 }
 
 .meal__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-round);
   font-size: var(--fs-lg);
   font-weight: 700;
@@ -437,7 +440,7 @@ button.day:active {
 .tab.needs-attention::after {
   content: "";
   position: absolute;
-  top: 9px;
+  top: 10px;
   left: calc(50% + 9px);
   width: 8px;
   height: 8px;
@@ -608,4 +611,168 @@ button.day:active {
 
 .undo-btn {
   color: var(--ink-2);
+}
+
+.meal__glyph {
+  color: var(--ink-2);
+}
+
+/* ---------- progress ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin: 4px 0 18px;
+}
+
+.hero__title {
+  margin-bottom: 8px;
+  font-family: var(--font-round);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.hero__mark {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 8px 12px 9px;
+}
+
+.hero__mark .mark__value {
+  font-size: 2.25rem;
+  line-height: 1.05;
+}
+
+.hero__note {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.ring {
+  position: relative;
+  width: 124px;
+  height: 124px;
+}
+
+.ring__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ring__track {
+  stroke: var(--field);
+  stroke-width: 11;
+}
+
+.ring__fill {
+  stroke: var(--bar);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.ring__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ring__top {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.ring__bottom {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 12px 13px;
+  border-radius: var(--r-md);
+  background: var(--field);
+}
+
+.tile__label {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.tile__value {
+  font-family: var(--font-round);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tile__value small {
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.tile__blank {
+  color: var(--ink-3);
+}
+
+.tile__note {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+/* Opening the sheet is the app's one staged moment: the ring draws itself
+   and the tiles arrive one after another while the figures count up. */
+.progress.is-opening .ring__fill {
+  animation: ring-draw 0.9s var(--ease) 0.12s backwards;
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+.progress.is-opening .hero__side,
+.progress.is-opening .tile {
+  animation: rise 0.42s var(--ease) backwards;
+}
+
+.progress.is-opening .hero__side {
+  animation-delay: 0.08s;
+}
+
+.progress.is-opening .tile:nth-child(1) { animation-delay: 0.14s; }
+.progress.is-opening .tile:nth-child(2) { animation-delay: 0.18s; }
+.progress.is-opening .tile:nth-child(3) { animation-delay: 0.22s; }
+.progress.is-opening .tile:nth-child(4) { animation-delay: 0.26s; }
+.progress.is-opening .tile:nth-child(5) { animation-delay: 0.3s; }
+.progress.is-opening .tile:nth-child(6) { animation-delay: 0.34s; }
+.progress.is-opening .tile:nth-child(7) { animation-delay: 0.38s; }
+.progress.is-opening .tile:nth-child(8) { animation-delay: 0.42s; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }

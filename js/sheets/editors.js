@@ -1,8 +1,9 @@
-// The small forms: one line of a meal or recipe, a saved food, a program.
+// The small forms: one line of a meal or of a meal option, a saved food, a program.
 
 import { fmtInt, fmtQty, isISODate, parseKcal, parseQty, todayISO } from "../format.js";
-import { removeFood, removeMealItem, removeProgram, saveFood, saveProgram, updateMealItem } from "../model.js";
-import { dispatch, undoAction } from "../store.js";
+import { categoryChoices } from "../calc.js";
+import { guessCategory, OTHER, removeFood, removeMealItem, removeProgram, saveFood, saveProgram, updateMealItem } from "../model.js";
+import { dispatch, getState, undoAction } from "../store.js";
 import { esc, icon, toast, undoRefused } from "../ui/dom.js";
 import { closeSheet, confirmSheet, fieldValue, openSheet, refreshSheet, showFormError } from "../ui/sheet.js";
 import { segmented } from "../ui/parts.js";
@@ -31,7 +32,7 @@ function settle(result, sheetEl, message) {
 
 /**
  * Edits one line: name, amount and calories. `onSave(item)` and `onDelete()` return { ok, message }.
- * `allowUnknown` lets the calories stay empty (a recipe ingredient not looked up yet).
+ * `allowUnknown` lets the calories stay empty.
  */
 export function openLineEditor({ title, item, allowUnknown = false, onSave, onDelete }) {
   openSheet({
@@ -73,13 +74,19 @@ export function openItemEditor({ date, meal, item }) {
   });
 }
 
+const NEW_CATEGORY = "__new__";
 const UNIT_OPTIONS = [{ value: "g", label: "Grams" }, { value: "ml", label: "Millilitres" }, { value: "piece", label: "Pieces" }];
 
 /** Adds a food to the list, or edits one. `food` null starts a new one. */
 export function openFoodEditor(food) {
   const draft = food
-    ? { name: food.name, kcal: fmtInt(food.kcal), per: fmtQty(food.per), unit: food.unit }
-    : { name: "", kcal: "", per: "100", unit: "g" };
+    ? { name: food.name, kcal: fmtInt(food.kcal), per: fmtQty(food.per), unit: food.unit, category: food.category, newCategory: "" }
+    : { name: "", kcal: "", per: "100", unit: "g", category: OTHER, newCategory: "" };
+  // For a new food the category follows the name as it is typed, until the user picks one.
+  let categoryChosen = Boolean(food);
+  // Redrawing the sheet resets what the fields count as typed, so unsaved work is tracked here.
+  let dirty = false;
+  const choices = categoryChoices(getState().foods);
   openSheet({
     title: food ? "Edit food" : "Add food",
     tall: true,
@@ -92,14 +99,35 @@ export function openFoodEditor(food) {
         ${numberField("Calories", "kcal", draft.kcal)}
         ${numberField(draft.unit === "piece" ? "For how many pieces" : `For how many ${draft.unit}`, "per", draft.per, "decimal")}
       </div>
+      <label class="field"><span class="field__label">Category</span>
+        <span class="select">
+          <select class="field__input" name="category">
+            ${choices.map((choice) => `<option${choice === draft.category ? " selected" : ""}>${esc(choice)}</option>`).join("")}
+            <option value="${NEW_CATEGORY}"${draft.category === NEW_CATEGORY ? " selected" : ""}>New category…</option>
+          </select>${icon("chevron", 18)}
+        </span></label>
+      ${draft.category === NEW_CATEGORY ? textField("Name of the new category", "newCategory", draft.newCategory, 'maxlength="30"') : ""}
       ${errorSlot}
       <button class="btn btn--primary btn--wide" data-action="save" data-primary>${food ? "Save changes" : "Add food"}</button>`,
-    onInput: (target) => {
-      if (Object.hasOwn(draft, target.name)) draft[target.name] = target.value;
+    isDirty: () => dirty,
+    onInput: (target, sheetEl) => {
+      if (Object.hasOwn(draft, target.name)) {
+        draft[target.name] = target.value;
+        dirty = true;
+      }
+      if (target.name === "category") {
+        categoryChosen = true;
+        refreshSheet();
+        if (draft.category === NEW_CATEGORY) document.querySelector('.sheet [name="newCategory"]')?.focus();
+      } else if (target.name === "name" && !categoryChosen) {
+        draft.category = guessCategory(draft.name);
+        sheetEl.querySelector('[name="category"]').value = draft.category;
+      }
     },
     actions: {
       unit: (el) => {
         const wasPiece = draft.unit === "piece";
+        dirty = dirty || draft.unit !== el.dataset.id;
         draft.unit = el.dataset.id;
         // Keep the usual "per" for the unit unless the user typed their own.
         if (draft.unit === "piece" && draft.per === "100") draft.per = "1";
@@ -113,8 +141,15 @@ export function openFoodEditor(food) {
           showFormError(sheetEl, "Type the calories and the amount they are for as numbers.");
           return;
         }
-        const next = { id: food?.id, name: draft.name, kcal, per, unit: draft.unit };
-        settle(dispatch((state) => saveFood(state, next)), sheetEl, food ? "Saved" : "Food added");
+        const category = draft.category === NEW_CATEGORY ? draft.newCategory.trim() : draft.category;
+        if (!category) {
+          showFormError(sheetEl, "Give the new category a name.");
+          return;
+        }
+        const next = { id: food?.id, name: draft.name, kcal, per, unit: draft.unit, category };
+        const result = dispatch((state) => saveFood(state, next));
+        if (result.ok) dirty = false;
+        settle(result, sheetEl, food ? "Saved" : "Food added");
       },
       delete: async () => {
         const sure = await confirmSheet({
@@ -124,6 +159,7 @@ export function openFoodEditor(food) {
           danger: true,
         });
         if (!sure) return;
+        dirty = false;
         closeSheet();
         dispatch((state) => removeFood(state, food.id));
         toast("Food deleted", { action: undoAction(undoRefused) });
