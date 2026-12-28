@@ -29,10 +29,12 @@
   white-space: nowrap;
 }
 
+/* The waist is set in the sans, so it reads apart from the serif total beside it. */
 .waist__value .num {
-  font-family: var(--font-serif);
+  font-family: var(--font);
   font-size: var(--fs-xl);
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Monday's measure is still missing: ask for it on a dashed line, not in colour. */
@@ -646,9 +648,38 @@ button.day:active {
   background: var(--paper);
 }
 
+.ybar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The year under the bar right now; it changes as the calendar is scrolled. */
+.ybar__year {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+/* Where one year hands over to the next. */
+.yyear__title {
+  padding-top: 26px;
+  font-family: var(--font-serif);
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.yyear .ykey {
+  margin-top: 6px;
+}
+
 .year-back {
   min-height: 36px;
-  margin-bottom: 2px;
   padding: 0 14px;
   border-radius: 999px;
   background: var(--glass);
@@ -658,10 +689,6 @@ button.day:active {
 
 .year-back:active {
   background: var(--press);
-}
-
-.page-title--year {
-  font-size: 2.75rem;
 }
 
 .yhead,

@@ -10,18 +10,20 @@ export const UNDO = `<button class="icon-btn undo-btn" data-action="undo" aria-l
  * A glass strip with a label on the left and a figure on the right, where a result
  * is written. A null `value` leaves the figure blank: not written is not zero.
  */
-export function strip(label, value, { large = false } = {}) {
+export function strip(label, value, { large = false, result = false } = {}) {
   const empty = value === null || value === "";
-  return `<span class="strip${empty ? " is-empty" : ""}${large ? " strip--large" : ""}">
+  return `<span class="strip${empty ? " is-empty" : ""}${large ? " strip--large" : ""}${result ? " strip--result" : ""}">
     <span class="strip__label">${esc(label)}</span><span class="strip__value num">${empty ? "" : esc(value)}</span>
   </span>`;
 }
 
 /** The day's result: named "Deficit" or "Surplus" by its sign, blank until both numbers exist. */
 export function deficitStrip(deficit, options) {
-  if (deficit === null) return strip("Deficit", null, options);
-  if (deficit < 0) return strip("Surplus", fmtInt(-deficit), options);
-  return strip("Deficit", fmtInt(deficit), options);
+  // The day's result is set apart from the rows above it. A surplus wears the same colour.
+  const set = { ...options, result: true };
+  if (deficit === null) return strip("Deficit", null, set);
+  if (deficit < 0) return strip("Surplus", fmtInt(-deficit), set);
+  return strip("Deficit", fmtInt(deficit), set);
 }
 
 /** A row of choices where one is selected. `options`: [{ value, label }]. */

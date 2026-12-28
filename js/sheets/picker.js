@@ -92,13 +92,23 @@ export function openPicker({ title, mode, meal = null, total = null, onPick }) {
         <button class="btn btn--primary btn--wide" data-action="add-food" data-primary>Add <span id="pick-out" class="num">${fmtInt(food.kcal)}</span> kcal</button>`;
     }
     if (ui.step === "quick") {
-      return `${back()}
-        <label class="field"><span class="field__label">${forMeal ? "What it was (optional)" : "What it is"}</span>
+      const kcalField = `<label class="field"><span class="field__label">Calories</span>
+          <input class="field__input num" name="kcal" inputmode="numeric" autocomplete="off"></label>`;
+      // Logging to a meal, the number is what matters, so it comes first; the name is optional.
+      if (forMeal) {
+        return `${back()}
+        ${kcalField}
+        <label class="field"><span class="field__label">What it was (optional)</span>
           <input class="field__input" name="name" autocomplete="off" maxlength="60"></label>
-        ${forMeal ? "" : `<label class="field"><span class="field__label">Amount (optional), for example 250 g</span>
-          <input class="field__input" name="detail" autocomplete="off" maxlength="40"></label>`}
-        <label class="field"><span class="field__label">Calories</span>
-          <input class="field__input num" name="kcal" inputmode="numeric" autocomplete="off"></label>
+        ${errorSlot}
+        <button class="btn btn--primary btn--wide" data-action="add-quick" data-primary>Add</button>`;
+      }
+      return `${back()}
+        <label class="field"><span class="field__label">What it is</span>
+          <input class="field__input" name="name" autocomplete="off" maxlength="60"></label>
+        <label class="field"><span class="field__label">Amount (optional), for example 250 g</span>
+          <input class="field__input" name="detail" autocomplete="off" maxlength="40"></label>
+        ${kcalField}
         ${errorSlot}
         <button class="btn btn--primary btn--wide" data-action="add-quick" data-primary>Add</button>`;
     }

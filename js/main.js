@@ -58,6 +58,7 @@ const ctx = {
     viewEl.style.transform = "";
     nav = { ...nav, ...patch };
     const changed = activeView() !== before;
+    if (changed) before.leave?.();
     // Draw and place the new screen at rest first; only then set it moving.
     render();
     if (changed && !activeView().placesItself) window.scrollTo(0, 0);
@@ -139,7 +140,7 @@ tabbar.addEventListener("click", (event) => {
   // Tapping Week while a day is open, or while on another week, returns to this week.
   if (tab.dataset.tab === "week" && again) ctx.go({ day: null, year: null, monday: nav.day ? nav.monday : mondayOf(todayISO()) }, nav.day ? "zoom-out" : null);
   else ctx.go({ tab: tab.dataset.tab });
-  if (again) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (again && !activeView().placesItself) window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 // A sideways swipe turns the page on screens that have a next and a previous.

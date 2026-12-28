@@ -37,6 +37,7 @@ function ensureRoot() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && top()) requestClose(top());
   });
+  watchPull(root);
   return root;
 }
 
@@ -62,6 +63,64 @@ function paint({ animate }) {
       </section>
     </div>`;
   sheet.onMount?.(host.querySelector(".sheet"));
+}
+
+// Pulling a sheet down closes it, as tapping its close button does. The pull starts only
+// when the sheet's own list is at its top, so scrolling the list is never mistaken for it.
+const PULL_START = 8;
+const PULL_CLOSE = 110;
+const FLICK = 0.5; // px per ms
+
+function watchPull(host) {
+  let pull = null;
+  const release = () => {
+    const held = pull;
+    pull = null;
+    return held;
+  };
+  host.addEventListener("touchstart", (event) => {
+    const sheetEl = event.target.closest?.(".sheet");
+    pull = sheetEl && event.touches.length === 1 && !top()?.isBusy?.()
+      ? { sheetEl, body: sheetEl.querySelector(".sheet__body"), x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp, by: 0, on: false }
+      : null;
+  }, { passive: true });
+  host.addEventListener("touchmove", (event) => {
+    if (!pull) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - pull.x;
+    const dy = touch.clientY - pull.y;
+    if (!pull.on) {
+      const inList = pull.body?.contains(event.target);
+      // Moving up, sideways, or with the list scrolled down: this is not a pull.
+      if (dy < 0 || Math.abs(dx) > Math.abs(dy) || (inList && pull.body.scrollTop > 0)) {
+        if (Math.abs(dx) > PULL_START || Math.abs(dy) > PULL_START) pull = null;
+        return;
+      }
+      if (dy < PULL_START) return;
+      pull.on = true;
+      pull.sheetEl.classList.remove("is-entering", "is-settling");
+    }
+    if (event.cancelable) event.preventDefault();
+    pull.by = Math.max(0, dy - PULL_START);
+    pull.sheetEl.style.transform = `translateY(${Math.round(pull.by)}px)`;
+  }, { passive: false });
+  const end = (event, cancelled) => {
+    const held = release();
+    if (!held?.on) return;
+    const speed = held.by / Math.max(1, event.timeStamp - held.at);
+    const sheet = top();
+    if (!cancelled && sheet && (held.by > PULL_CLOSE || (speed > FLICK && held.by > 40))) {
+      requestClose(sheet);
+      // Still open (it had unsaved work and is asking, or the same sheet stayed): put it back.
+      if (held.sheetEl.isConnected) held.sheetEl.style.transform = "";
+      return;
+    }
+    held.sheetEl.classList.add("is-settling");
+    held.sheetEl.style.transform = "";
+    setTimeout(() => held.sheetEl.classList.remove("is-settling"), 220);
+  };
+  host.addEventListener("touchend", (event) => end(event, false), { passive: true });
+  host.addEventListener("touchcancel", (event) => end(event, true), { passive: true });
 }
 
 /** True when a field in the open sheet holds something other than what it was drawn with. */
