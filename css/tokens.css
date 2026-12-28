@@ -1,8 +1,10 @@
-/* Design tokens: Midnight Editorial Glass. A midnight-navy page ruled like a journal,
-   an editorial serif for headings and the figures that matter, a clean sans for
-   everything else, and quiet "soft glass" strips where a result is written.
-   Dark is the approved look; light is the same page by day, with the same meanings.
-   The phone's own setting picks between them. */
+/* Design tokens. Two looks, picked by the phone's own setting.
+   Dark is "Obsidian Silk": a near-black graphite page with a satin sheen and a fine
+   grain, raised graphite cards with a lit upper edge, and recessed wells where a
+   number is written. Light is "Midnight Editorial Glass" by day: a pale page ruled
+   like a journal with quiet soft-glass strips.
+   Both share the type: an editorial serif for headings and the figures that matter,
+   a clean sans for everything else. */
 
 @font-face {
   font-family: "Source Serif 4";
@@ -51,6 +53,19 @@
   --glass-line: rgba(16, 22, 38, 0.2);
   --glass-edge: rgba(255, 255, 255, 0.7);
 
+  /* Two recipes every surface is made from. A card is raised: tiles, groups, charts,
+     rows that open something. A well is set in: fields, strips, summary figures.
+     By day both are the same soft glass. */
+  --card-fill: linear-gradient(var(--glass), var(--glass));
+  --card-shadow: inset 0 0 0 1px var(--glass-line), inset 0 1px 0 var(--glass-edge);
+  --well-fill: var(--glass);
+  --well-shadow: inset 0 0 0 1px var(--glass-line), inset 0 1px 0 var(--glass-edge);
+  /* the dock, the sheet, and what a chart's marks sit on */
+  --dock-fill: color-mix(in srgb, var(--sheet) 86%, transparent);
+  --dock-shadow: inset 0 0 0 1px var(--glass-line), 0 10px 28px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
+  --sheet-fill: var(--sheet);
+  --plot: var(--paper);
+
   /* muted plum: the weekly total's label, and the second data category */
   --plum: #e9daee;
   --on-plum: #3c2346;
@@ -94,35 +109,52 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #101626;
-    --sheet: #131b2d;
-    --surface: #1a2539;
-    --line: rgba(168, 181, 201, 0.2);
-    --line-strong: rgba(168, 181, 201, 0.45);
-    --press: rgba(167, 179, 245, 0.12);
-    --backdrop: rgba(4, 7, 14, 0.66);
-    --shadow: rgba(0, 0, 0, 0.7);
+    --paper: #09090b;
+    --sheet: #141416;
+    --surface: #26262b;
+    --line: rgba(244, 244, 246, 0.1);
+    --line-strong: rgba(244, 244, 246, 0.28);
+    --press: rgba(180, 175, 245, 0.12);
+    --backdrop: rgba(0, 0, 0, 0.7);
+    --shadow: rgba(0, 0, 0, 0.85);
 
-    --ink: #f2f4f9;
-    --ink-2: #a8b5c9;
-    --ink-3: #8592a9;
-    --on-ink: #101626;
+    --ink: #f4f4f6;
+    --ink-2: #a1a1ab;
+    --ink-3: #8e8e99;
+    --on-ink: #09090b;
 
-    --accent: #a7b3f5;
-    --accent-text: #a7b3f5;
-    --on-accent: #101626;
+    --accent: #b4aff5;
+    --accent-text: #b4aff5;
+    --on-accent: #0c0c10;
 
-    --glass: rgba(126, 146, 200, 0.13);
-    --glass-line: rgba(168, 181, 201, 0.3);
-    --glass-edge: rgba(242, 244, 249, 0.06);
+    /* small quiet fills that are neither card nor well */
+    --glass: rgba(244, 244, 246, 0.055);
+    --glass-line: rgba(244, 244, 246, 0.13);
+    --glass-edge: rgba(244, 244, 246, 0.1);
 
-    --plum: #4b3558;
-    --on-plum: #f2f4f9;
-    --plum-mark: #b57fbd;
+    /* raised graphite: lit from the upper left, a thin metallic rim that is
+       brighter along the top, and a soft shadow underneath */
+    --card-fill: linear-gradient(158deg, #242429 0%, #1c1c20 42%, #17171a 100%);
+    --card-shadow: inset 0 0 0 1px rgba(244, 244, 246, 0.07), inset 0 1px 0 rgba(244, 244, 246, 0.16),
+      0 14px 26px -16px rgba(0, 0, 0, 0.95), 0 2px 5px rgba(0, 0, 0, 0.5);
+    /* recessed graphite: darker than the card it sits in, shaded under its upper
+       edge and caught by the light along its lower one */
+    --well-fill: #101013;
+    --well-shadow: inset 0 0 0 1px rgba(244, 244, 246, 0.07), inset 0 2px 4px rgba(0, 0, 0, 0.6),
+      0 1px 0 rgba(244, 244, 246, 0.05);
+    --dock-fill: linear-gradient(180deg, rgba(42, 42, 47, 0.9), rgba(22, 22, 25, 0.9));
+    --dock-shadow: inset 0 0 0 1px rgba(244, 244, 246, 0.09), inset 0 1px 0 rgba(244, 244, 246, 0.2),
+      0 18px 34px -12px rgba(0, 0, 0, 0.95), 0 3px 8px rgba(0, 0, 0, 0.6);
+    --sheet-fill: linear-gradient(180deg, #1b1b1f 0, #141416 140px);
+    --plot: #1c1c20;
+
+    --plum: #45334d;
+    --on-plum: #f4f4f6;
+    --plum-mark: #b983c0;
 
     --danger: #f28b7d;
 
-    --bar: #a7b3f5;
+    --bar: #b4aff5;
     --bar-under: #a86fb0;
   }
 }

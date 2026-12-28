@@ -3,7 +3,7 @@
 // Sync requests go straight to the network. Install is the only writer: a cache never holds files from two releases. A new
 // release is picked up when the browser sees a changed sw.js (bump VERSION).
 
-const VERSION = "caltrack-2.1.0";
+const VERSION = "caltrack-2.2.0";
 const SHELL = [
   "./",
   "index.html",
@@ -14,6 +14,7 @@ const SHELL = [
   "css/views.css",
   "fonts/source-serif-4-latin.woff2",
   "fonts/source-serif-4-greek.woff2",
+  "img/grain.png",
   "js/main.js",
   "js/store.js",
   "js/model.js",

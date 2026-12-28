@@ -102,6 +102,62 @@ button.day:active {
   background: var(--press);
 }
 
+/* By night each day is its own raised card instead of a ruled cell. The two
+   columns, the order and what a cell holds stay as they are. */
+@media (prefers-color-scheme: dark) {
+  .week-grid {
+    gap: 10px;
+    border-top: 0;
+  }
+
+  .day,
+  .day:nth-child(odd),
+  .day:nth-child(even) {
+    padding: 10px 11px 12px;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--card-fill);
+    box-shadow: var(--card-shadow);
+  }
+
+  button.day:active {
+    background: linear-gradient(var(--press), var(--press)), var(--card-fill);
+  }
+
+  .day.is-today .day__name {
+    margin-left: -4px;
+  }
+}
+
+/* A narrow phone: the cards give up a little padding so a long weekday still fits. */
+@media (prefers-color-scheme: dark) and (max-width: 360px) {
+  .week-grid {
+    gap: 8px;
+  }
+
+  .day,
+  .day:nth-child(odd),
+  .day:nth-child(even) {
+    padding: 9px 8px 10px;
+  }
+
+  .day .day__name {
+    font-size: 0.875rem;
+  }
+
+  .day .day__head {
+    gap: 4px;
+  }
+
+  .day .day__date {
+    font-size: var(--fs-xs);
+  }
+
+  .day .strip {
+    padding: 4px 8px;
+  }
+}
+
 .day__head {
   display: flex;
   align-items: center;
@@ -415,7 +471,7 @@ button.day:active {
 /* The ring in the page colour keeps a marker readable where it crosses the line. */
 .c-marker {
   fill: var(--ink);
-  stroke: var(--paper);
+  stroke: var(--plot);
   stroke-width: 2;
 }
 
@@ -646,6 +702,24 @@ button.day:active {
   z-index: 2;
   padding-top: calc(var(--safe-top) + 8px);
   background: var(--paper);
+}
+
+/* By night the bar is smoked graphite from edge to edge, so the silk shows through
+   it instead of stopping at a flat block. */
+@media (prefers-color-scheme: dark) {
+  .ybar {
+    margin: 0 calc(-1 * var(--page-pad));
+    padding-left: var(--page-pad);
+    padding-right: var(--page-pad);
+    background: rgba(12, 12, 14, 0.8);
+    box-shadow: 0 1px 0 rgba(244, 244, 246, 0.08), 0 10px 18px -12px rgba(0, 0, 0, 0.9);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .ybar .yhead {
+    border-bottom: 0;
+  }
 }
 
 .ybar__top {

@@ -1,20 +1,23 @@
-/* ---------- soft glass ----------
-   One recipe for every quiet surface: a low-contrast fill, a thin outline and a
-   faint lit upper edge. No blur, glow or gradient. */
+/* ---------- surfaces ----------
+   Two recipes (tokens.css). A card is raised off the page; a well is set into it. */
 
-.strip,
-.total-value,
 .tile,
 .group,
 .chart,
+.glass-row {
+  background: var(--card-fill);
+  box-shadow: var(--card-shadow);
+}
+
+.strip,
+.total-value,
 .field__input,
 .measure,
-.glass-row,
 .seg,
 .option-total,
 .day-sum__result {
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--glass-line), inset 0 1px 0 var(--glass-edge);
+  background: var(--well-fill);
+  box-shadow: var(--well-shadow);
 }
 
 /* ---------- page header ---------- */
@@ -479,7 +482,7 @@ button.glass-row:active {
   max-width: var(--page-max);
   max-height: 92dvh;
   border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: var(--sheet);
+  background: var(--sheet-fill);
   box-shadow: inset 0 1px 0 var(--glass-line), inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
 }
 
@@ -648,7 +651,7 @@ button.glass-row:active {
 /* ---------- tab bar ----------
    Locked: a dock that floats just above the bottom edge, four labelled tabs and
    the round button in its middle that opens the progress sheet. Only its colours
-   follow the theme. */
+   and finish follow the theme: by night it is graphite with a lit rim. */
 
 .tabbar {
   position: fixed;
@@ -663,8 +666,8 @@ button.glass-row:active {
   margin: 0 auto;
   padding: 0 6px;
   border-radius: 26px;
-  background: color-mix(in srgb, var(--sheet) 86%, transparent);
-  box-shadow: inset 0 0 0 1px var(--glass-line), 0 10px 28px -12px var(--shadow), 0 2px 6px -2px var(--shadow);
+  background: var(--dock-fill);
+  box-shadow: var(--dock-shadow);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
   backdrop-filter: blur(18px) saturate(1.3);
 }
